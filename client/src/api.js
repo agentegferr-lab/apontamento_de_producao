@@ -89,6 +89,21 @@ export const api = {
     descartarEmAndamento: (dados) => chamar('/api/cancelar/em-andamento', { method: 'POST', body: JSON.stringify(dados) }),
     cancelarGravados: (dados) => chamar('/api/cancelar/gravados', { method: 'POST', body: JSON.stringify(dados) }),
   },
+  // Nao conformidade (ver TelaRnc.jsx)
+  rnc: {
+    opcoes: () => chamar('/api/rnc/opcoes'),
+    ordem: (codigo) => chamar(`/api/rnc/ordem/${encodeURIComponent(codigo)}`),
+    listar: () => chamar('/api/rnc'),
+    obter: (id) => chamar(`/api/rnc/${encodeURIComponent(id)}`),
+    abrir: (dados) => chamar('/api/rnc', { method: 'POST', body: JSON.stringify(dados) }),
+    salvar: (id, dados) => chamar(`/api/rnc/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(dados) }),
+    encerrar: (id, nome) => chamar(`/api/rnc/${encodeURIComponent(id)}/encerrar`, { method: 'POST', body: JSON.stringify({ nome }) }),
+    cancelar: (id, motivo) => chamar(`/api/rnc/${encodeURIComponent(id)}/cancelar`, { method: 'POST', body: JSON.stringify({ motivo }) }),
+    enviarFoto: (id, blob) =>
+      chamar(`/api/rnc/${encodeURIComponent(id)}/fotos`, { method: 'POST', body: blob, headers: { 'Content-Type': blob.type } }),
+    urlFoto: (id, arquivo) => `/api/rnc/${encodeURIComponent(id)}/fotos/${encodeURIComponent(arquivo)}`,
+    urlPdf: (id) => `/api/rnc/${encodeURIComponent(id)}/pdf`,
+  },
   // Placas de EPS (ver TelaEps.jsx)
   eps: {
     tipos: () => chamar('/api/eps/tipos'),

@@ -312,6 +312,14 @@ grava).
    normal — mas o registro id 37 precisa ser removido manualmente pela tela do Nomus, e o
    endpoint certo de lixeira ainda não foi encontrado.
 
+## Dados que só existem neste servidor (fazer backup)
+
+Além do `andamento.json`, ficam apenas em `dados/` (volume persistente), sem cópia no Nomus:
+
+- `rnc.json` e a pasta `rnc-fotos/` — não conformidades (aba RNC, formulário FQ-001);
+- `eps.json` — produção de placas de EPS (aba EPS);
+- `planejamento.json`, `entregas.json`, `caminhoes.json`, `motoristas.json`, `cancelamentos.json`.
+
 ## Limitações conhecidas
 
 - **Sem Nomus, não dá para iniciar processo novo**: a leitura precisa resolver a ordem

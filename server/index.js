@@ -21,6 +21,8 @@ import { sugerirPlanejamento } from './ia.js'
 import { AppError, asyncRoute } from './erros.js'
 import { caminhoes } from './caminhoes.js'
 import { eps, resumirEps } from './eps.js'
+import * as formularioRnc from './rnc.js'
+import { gerarPdfRnc } from './rncPdf.js'
 import { motoristas } from './motoristas.js'
 import { entregas } from './entregas.js'
 import { materiaisConhecidos, pedirMateriais } from './materiaisPedido.js'
@@ -822,6 +824,113 @@ app.get(
     const info = await buscarPedidoPorCodigo(codigo)
     if (!info) throw new AppError('Pedido nao encontrado (ou ainda nao resolvido).', 404)
     res.json(info)
+  }),
+)
+
+// --- RNC (nao conformidade, formulario FQ-001) ---------------------------------------------
+// O operador abre (cracha + o que aconteceu + foto); a Qualidade trata. Ver server/rnc.js.
+const { rnc } = formularioRnc
+
+app.get(
+  '/api/rnc/opcoes',
+  asyncRoute(async (_req, res) => {
+    const { SETORES, SETORES_ORIGEM, TIPOS_PROBLEMA, UNIDADES, ORIGENS, GRAVIDADES, DISPOSICOES, ISHIKAWA, STATUS, MAX_FOTOS } = formularioRnc
+    res.json({ setores: SETORES, setoresOrigem: SETORES_ORIGEM, tiposProblema: TIPOS_PROBLEMA, unidades: UNIDADES, origens: ORIGENS, gravidades: GRAVIDADES, disposicoes: DISPOSICOES, ishikawa: ISHIKAWA, status: STATUS, maxFotos: MAX_FOTOS })
+  }),
+)
+
+/** O que a etiqueta da OS identifica: nome da ordem, pedido, produto e cliente. */
+async function dadosDaOrdemParaRnc(codigo) {
+  const alvo = String(codigo ?? '').trim().replace(/^0+/, '')
+  const operacoes = await nomus.todasOperacoes()
+  const daOrdem = operacoes.filter((o) => String(o.idOrdem) === alvo)
+  if (!alvo || daOrdem.length === 0) throw new AppError(`Ordem ${codigo} não encontrada. Confira se a etiqueta foi lida por inteiro.`, 404, 'ORDEM_NAO_ENCONTRADA')
+  const idOrdem = daOrdem[0].idOrdem
+  const info = (await mapaPedidosPorOrdem([idOrdem])).get(Number(idOrdem))
+  return {
+    codigo: String(idOrdem),
+    nomeOrdem: daOrdem[0].nomeOrdem ?? null,
+    pedido: info?.pedido ?? null,
+    produto: info?.produto ?? null,
+    codigoProduto: info?.codigoProduto ?? null,
+    cliente: info?.cliente ?? null,
+  }
+}
+
+app.get(
+  '/api/rnc/ordem/:codigo',
+  asyncRoute(async (req, res) => res.json(await dadosDaOrdemParaRnc(req.params.codigo))),
+)
+
+app.get(
+  '/api/rnc',
+  asyncRoute(async (_req, res) => res.json(rnc.listar())),
+)
+
+app.post(
+  '/api/rnc',
+  asyncRoute(async (req, res) => {
+    const { matricula, codigoOrdem, setorDeteccao, setorOrigem, tipoProblema, quantidade, unidade, descricao, produto } = req.body ?? {}
+    const funcionario = await resolverFuncionarioPorMatricula(matricula)
+    const ordem = String(codigoOrdem ?? '').trim() ? await dadosDaOrdemParaRnc(codigoOrdem) : null
+    res.status(201).json(
+      rnc.abrir({
+        colaborador: { id: funcionario.id, nome: funcionario.nome, matricula: funcionario.matricula },
+        ordem,
+        setorDeteccao,
+        setorOrigem,
+        tipoProblema,
+        quantidade,
+        unidade,
+        descricao,
+        produto,
+      }),
+    )
+  }),
+)
+
+app.get(
+  '/api/rnc/:id',
+  asyncRoute(async (req, res) => res.json(rnc.obter(req.params.id))),
+)
+
+app.put(
+  '/api/rnc/:id',
+  asyncRoute(async (req, res) => res.json(rnc.atualizar(req.params.id, req.body ?? {}))),
+)
+
+app.post(
+  '/api/rnc/:id/encerrar',
+  asyncRoute(async (req, res) => res.json(rnc.encerrar(req.params.id, req.body ?? {}))),
+)
+
+app.post(
+  '/api/rnc/:id/cancelar',
+  asyncRoute(async (req, res) => res.json(rnc.cancelar(req.params.id, req.body ?? {}))),
+)
+
+// A foto vem como corpo binario (ja reduzida no navegador), por isso um parser proprio.
+app.post(
+  '/api/rnc/:id/fotos',
+  express.raw({ type: ['image/jpeg', 'image/png'], limit: '8mb' }),
+  asyncRoute(async (req, res) => res.status(201).json(rnc.salvarFoto(req.params.id, Buffer.isBuffer(req.body) ? req.body : null))),
+)
+
+app.get(
+  '/api/rnc/:id/fotos/:arquivo',
+  asyncRoute(async (req, res) => res.sendFile(rnc.caminhoDaFoto(req.params.id, req.params.arquivo))),
+)
+
+app.get(
+  '/api/rnc/:id/pdf',
+  asyncRoute(async (req, res) => {
+    const registro = rnc.obter(req.params.id)
+    const doc = new PDFDocument({ margin: 34, size: 'A4', bufferPages: true })
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', `inline; filename="${registro.numero.replace('/', '-')}.pdf"`)
+    doc.pipe(res)
+    gerarPdfRnc(doc, registro, { caminhoDaFoto: (f) => rnc.caminhoDaFoto(registro.id, f) })
+    doc.end()
   }),
 )
 
