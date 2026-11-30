@@ -181,6 +181,8 @@ export default function TelaRncTratativa({ id, opcoes, onVoltar }) {
           </div>
         </div>
 
+        {!fechada && <p className="rnc__alerta">Todos os campos são obrigatórios para encerrar (fotos são opcionais). Pode salvar aos poucos.</p>}
+
         <Secao numero="01" titulo="Identificação">
           <Seletor rotulo="Setor que detectou" caminho={['setorDeteccao']} opcoes={opcoes.setores} />
           <Seletor rotulo="Setor de origem" caminho={['setorOrigem']} opcoes={opcoes.setoresOrigem} />
@@ -353,10 +355,22 @@ export default function TelaRncTratativa({ id, opcoes, onVoltar }) {
               Encerramento aprovado por <strong>{salva.assinaturas.aprovacao.nome}</strong> em {dataHoraCurta(salva.encerradaEm)}.
             </p>
           )}
+          {!fechada && salva.pendencias.length > 0 && (
+            <details className="rnc__alerta rnc__campo--largo" open={salva.status === 'ENCERRAMENTO'}>
+              <summary>
+                <strong>Faltam {salva.pendencias.length} campo(s) para encerrar</strong> (conforme o que já foi salvo)
+              </summary>
+              <ul>
+                {salva.pendencias.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            </details>
+          )}
           {salva.status === 'ENCERRAMENTO' && (
             <div className="rnc__encerrar rnc__campo--largo">
               <input className="modal__campo" value={aprovador} onChange={(e) => setAprovador(e.target.value)} placeholder="Quem aprova o encerramento" aria-label="Quem aprova o encerramento" />
-              <button type="button" className="botao botao--iniciar eps__botao-topo" disabled={ocupado || alterado || !aprovador.trim()} onClick={() => executar(() => api.rnc.encerrar(id, aprovador), 'RNC encerrada.')}>
+              <button type="button" className="botao botao--iniciar eps__botao-topo" disabled={ocupado || alterado || !aprovador.trim() || salva.pendencias.length > 0} onClick={() => executar(() => api.rnc.encerrar(id, aprovador), 'RNC encerrada.')}>
                 Encerrar RNC
               </button>
               {alterado && <small>Salve as alterações antes de encerrar.</small>}

@@ -130,17 +130,16 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
   }
 
   async function abrir() {
-    const falta = !matricula.trim()
-      ? 'Bipe o crachá ou digite a matrícula.'
-      : !f.setorDeteccao
-        ? 'Escolha onde o problema foi detectado.'
-        : !f.setorOrigem
-          ? 'Escolha o setor de origem (ou "Não sei").'
-          : !f.tipoProblema
-            ? 'Escolha o que aconteceu.'
-            : !f.quantidade
-              ? 'Informe a quantidade afetada.'
-              : null
+    // Tudo obrigatorio, menos a foto (o servidor confere de novo).
+    const falta = [
+      [!matricula.trim(), 'Bipe o crachá ou digite a matrícula.'],
+      [!f.codigoOrdem.trim() && !f.produto.trim(), 'Bipe a ordem de serviço ou escreva o produto.'],
+      [!f.setorDeteccao, 'Escolha onde o problema foi detectado.'],
+      [!f.setorOrigem, 'Escolha o setor de origem (ou "Não sei").'],
+      [!f.tipoProblema, 'Escolha o que aconteceu.'],
+      [!f.quantidade, 'Informe a quantidade afetada.'],
+      [!f.descricao.trim(), 'Descreva o que aconteceu.'],
+    ].find(([faltando]) => faltando)?.[1]
     if (falta) return setAviso({ tipo: 'erro', texto: falta })
     setAviso(null)
     setOcupado(true)
@@ -175,7 +174,7 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
   return (
     <main className="leitura rnc">
       <h1 className="leitura__titulo">ABRIR NÃO CONFORMIDADE</h1>
-      <p className="leitura__subtitulo">Conte o que aconteceu. A Qualidade cuida do restante.</p>
+      <p className="leitura__subtitulo">Preencha todos os campos (a foto é opcional). A Qualidade cuida do restante.</p>
 
       <Linha icone="matricula" titulo="MATRÍCULA DO COLABORADOR" dica="Bipe o crachá">
         <input
@@ -191,7 +190,7 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
         />
       </Linha>
 
-      <Linha icone="ordem" titulo="1 - ORDEM DE SERVIÇO" dica="Bipe a etiqueta (se tiver OS)" classe="rnc__coluna">
+      <Linha icone="ordem" titulo="1 - ORDEM DE SERVIÇO" dica="Bipe a etiqueta. Sem OS, escreva o produto" classe="rnc__coluna">
         <input
           ref={refOrdem}
           value={f.codigoOrdem}
@@ -240,7 +239,7 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
         <Opcoes rotulo="Unidade" opcoes={opcoes?.unidades ?? []} valor={f.unidade} onEscolher={mudar('unidade')} desabilitado={ocupado} />
       </Linha>
 
-      <Linha icone="foto" titulo="6 - FOTO" dica="Ajuda muito na análise" classe="rnc__coluna">
+      <Linha icone="foto" titulo="6 - FOTO" dica="Opcional, mas ajuda na análise" classe="rnc__coluna">
         <div className="rnc__fotos">
           {fotos.map((x) => (
             <figure key={x.url}>
@@ -266,7 +265,7 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
           rows={3}
           value={f.descricao}
           onChange={(e) => mudar('descricao')(e.target.value)}
-          placeholder={f.tipoProblema === 'Outro' ? 'Obrigatório: conte o que aconteceu' : 'Opcional'}
+          placeholder="Conte o que viu, onde e quando"
           aria-label="Descrição"
           maxLength={2000}
           disabled={ocupado}

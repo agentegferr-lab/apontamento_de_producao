@@ -8,13 +8,32 @@ const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'rnc-teste-'))
 process.env.ARQUIVO_RNC = path.join(pasta, 'rnc.json')
 process.env.PASTA_RNC_FOTOS = path.join(pasta, 'fotos')
 
-const { rnc, somarDiasUteis, numero, prazoDe, MAX_FOTOS } = await import('./rnc.js')
+const { rnc, somarDiasUteis, numero, prazoDe, MAX_FOTOS, ISHIKAWA } = await import('./rnc.js')
 
 const ana = { id: 7, nome: 'Ana Teste', matricula: '12' }
-const base = { colaborador: ana, setorDeteccao: 'Colagem', setorOrigem: 'Pintura', tipoProblema: 'Pintura / cor', quantidade: '12,5', unidade: 'm²', descricao: 'cor diferente do pedido' }
+const base = { colaborador: ana, setorDeteccao: 'Colagem', setorOrigem: 'Pintura', tipoProblema: 'Pintura / cor', quantidade: '12,5', unidade: 'm²', descricao: 'cor diferente do pedido', produto: 'Telha TR25' }
 // quinta-feira 03/12/2026 10:00
 const quinta = new Date(2026, 11, 3, 10, 0, 0)
 const disposicao = { disposicoes: { RETRABALHO: { marcado: true, quantidade: '12,5', responsavel: 'Bia', data: '2026-12-03' } } }
+// Tudo que a Qualidade preenche, alem da disposicao (sem a secao de acao corretiva).
+const identificacao = {
+  referencia: 'OS 1',
+  clienteFornecedor: 'Não se aplica',
+  gravidade: 'BAIXA',
+  reincidencia: { sim: false },
+  requisito: 'Cor do pedido',
+  outrosVerificados: 'SIM',
+  custo: '0',
+  custoLimite: '500',
+  assinaturas: { qualidade: { nome: 'Q', data: '2026-12-20' }, responsavelAcoes: { nome: 'Bia', data: '2026-12-20' } },
+}
+const analise = {
+  equipe: 'Bia e Q',
+  porques: ['a', 'b', 'c', 'd', 'e'],
+  ishikawa: { [ISHIKAWA[0].id]: { marcado: true, descricao: 'sem instrução' } },
+  documentosAtualizar: 'IT de pintura',
+}
+const verificacaoCompleta = { dataPrevista: '2027-01-10', data: '2027-01-12', novaOcorrencia: false, como: 'Inspeção de 5 lotes', resultado: 'EFICAZ' }
 
 test('numero aceita formato brasileiro e recusa negativo', () => {
   assert.equal(numero('1.234,5'), 1234.5)
@@ -29,7 +48,7 @@ test('dias uteis pulam sabado e domingo', () => {
 })
 
 test('abertura: valida o minimo do operador', () => {
-  for (const falta of [{ setorDeteccao: 'X' }, { setorOrigem: '' }, { tipoProblema: '' }, { quantidade: 0 }, { unidade: 'x' }, { tipoProblema: 'Outro', descricao: '' }]) {
+  for (const falta of [{ setorDeteccao: 'X' }, { setorOrigem: '' }, { tipoProblema: '' }, { quantidade: 0 }, { unidade: 'x' }, { descricao: '  ' }, { produto: '' }]) {
     assert.throws(() => rnc.abrir({ ...base, ...falta }), (e) => e.status === 400, JSON.stringify(falta))
   }
 })
@@ -60,7 +79,7 @@ test('fluxo completo: disposicao, decisao, analise, acoes, verificacao, encerram
 
   assert.equal(rnc.atualizar(r.id, disposicao).status, 'DECISAO')
   assert.equal(rnc.atualizar(r.id, { gravidade: 'MEDIA', decisao: { tipo: 'ACAO', responsavel: 'Q', data: '2026-12-04' } }).status, 'ANALISE')
-  const acao = { oque: 'Conferir cor antes de pintar', quem: 'Bia', quando: '2026-12-10' }
+  const acao = { oque: 'Conferir cor antes de pintar', porque: 'evitar erro', quem: 'Bia', onde: 'Pintura', quando: '2026-12-10', como: 'checklist', custo: '0' }
   assert.equal(rnc.atualizar(r.id, { causaRaiz: 'Sem conferência da cor no pedido', acoes: [acao] }).status, 'ACAO')
   const feita = rnc.atualizar(r.id, { acoes: [{ ...acao, ok: true }] }, new Date(2026, 11, 10))
   assert.equal(feita.status, 'VERIFICACAO')
@@ -68,6 +87,10 @@ test('fluxo completo: disposicao, decisao, analise, acoes, verificacao, encerram
   assert.equal(rnc.atualizar(r.id, { verificacao: { resultado: 'NAO_EFICAZ' } }).status, 'ANALISE')
   assert.equal(rnc.atualizar(r.id, { verificacao: { resultado: 'EFICAZ' } }).status, 'ENCERRAMENTO')
   assert.throws(() => rnc.encerrar(r.id, { nome: '' }), /aprova/)
+  assert.throws(() => rnc.encerrar(r.id, { nome: 'Gerente' }), (e) => e.codigo === 'CAMPOS_OBRIGATORIOS')
+  const pronta = rnc.atualizar(r.id, { ...identificacao, gravidade: 'MEDIA', ...analise, verificacao: verificacaoCompleta })
+  assert.deepEqual(pronta.pendencias, [])
+  assert.deepEqual(pronta.fotos, []) // foto nao e obrigatoria
   const fim = rnc.encerrar(r.id, { nome: 'Gerente' })
   assert.equal(fim.status, 'ENCERRADA')
   assert.equal(fim.assinaturas.aprovacao.nome, 'Gerente')
@@ -95,8 +118,9 @@ test('secao 04: qualquer criterio exige acao corretiva', () => {
 
 test('sem criterio, "apenas correcao" vai direto pro encerramento', () => {
   const r = rnc.abrir({ ...base, setorOrigem: 'Recebimento' }, quinta)
-  const u = rnc.atualizar(r.id, { ...disposicao, gravidade: 'BAIXA', decisao: { tipo: 'CORRECAO' } })
+  const u = rnc.atualizar(r.id, { ...disposicao, ...identificacao, decisao: { tipo: 'CORRECAO', responsavel: 'Q', data: '2026-12-04' } })
   assert.equal(u.status, 'ENCERRAMENTO')
+  assert.deepEqual(u.pendencias, []) // sem acao corretiva, secoes 05 a 07 nao sao cobradas
   assert.equal(rnc.encerrar(r.id, { nome: 'Q' }).status, 'ENCERRADA')
 })
 
@@ -109,6 +133,15 @@ test('reincidencia automatica: mesmo setor e problema em 90 dias', () => {
   assert.equal(c.criterios.reincidencia, false)
   rnc.cancelar(a.id, { motivo: 'aberta por engano' })
   assert.equal(rnc.obter(b.id).criterios.reincidencia, false) // cancelada nao conta
+})
+
+test('pendencias apontam o campo que falta, inclusive o "qual?" das opcoes marcadas', () => {
+  const r = rnc.abrir({ ...base, setorOrigem: 'Expedição' }, quinta)
+  const u = rnc.atualizar(r.id, { ...disposicao, ...identificacao, origem: 'OUTRA', reincidencia: { sim: true }, decisao: { tipo: 'ACAO' } })
+  for (const esperado of ['01 · Qual origem', '01 · RNC anterior nº', '04 · Responsável pela decisão', '05 · Causa raiz', '06 · Ao menos uma ação', '07 · Resultado']) {
+    assert.ok(u.pendencias.includes(esperado), esperado)
+  }
+  assert.equal(u.pendencias.some((p) => /foto/i.test(p)), false)
 })
 
 test('fotos: so JPG/PNG, com limite, e nome vindo da URL nao vira caminho', () => {

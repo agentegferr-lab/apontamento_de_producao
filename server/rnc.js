@@ -15,6 +15,9 @@ import { AppError } from './erros.js'
  *    uteis; verificacao de eficacia de 30 a 90 dias apos concluir as acoes.
  * "Dia util" aqui e segunda a sexta (feriados nao sao descontados).
  *
+ * Todos os campos sao obrigatorios, menos a foto: o operador nao abre sem preencher, e a
+ * Qualidade salva aos poucos mas so encerra sem pendencias (ver pendenciasDe).
+ *
  * So nosso, nunca vai pro Nomus. Registros em dados/rnc.json e fotos em dados/rnc-fotos/.
  */
 
@@ -186,9 +189,88 @@ export function prazoDe(r, agora = new Date()) {
   return { prazo: prazo ? prazo.toISOString() : null, atrasada: Boolean(prazo && prazo < agora) }
 }
 
+/**
+ * Campos que ainda faltam pra encerrar ("secao · campo"). Obrigatorio e tudo que se aplica a
+ * RNC, menos a foto (e as caixas de evidencia, que a foto marca): secoes 05 a 07 so quando a
+ * decisao e acao corretiva; campos "qual?" so quando a opcao correspondente foi marcada.
+ */
+export function pendenciasDe(r) {
+  const faltam = []
+  const exigir = (secao, campo, valor) => {
+    if (valor === null || valor === undefined || valor === '') faltam.push(`${secao} · ${campo}`)
+  }
+
+  exigir('01', 'Setor que detectou', r.setorDeteccao)
+  exigir('01', 'Setor de origem', r.setorOrigem)
+  exigir('01', 'Produto / material / serviço', r.produto)
+  exigir('01', 'Código / lote / OP / NF', r.referencia)
+  exigir('01', 'Quantidade afetada', r.quantidade)
+  exigir('01', 'Unidade', r.unidade)
+  exigir('01', 'Cliente ou fornecedor', r.clienteFornecedor)
+  exigir('01', 'Origem', r.origem)
+  if (r.origem === 'OUTRA') exigir('01', 'Qual origem', r.origemOutra)
+  exigir('01', 'Gravidade', r.gravidade)
+  exigir('01', 'Reincidência', r.reincidencia?.sim)
+  if (r.reincidencia?.sim) exigir('01', 'RNC anterior nº', r.reincidencia.rncAnterior)
+
+  exigir('02', 'Requisito / especificação esperada', r.requisito)
+  exigir('02', 'O que foi encontrado', r.encontrado)
+  if (r.evidencias?.outra) exigir('02', 'Qual evidência', r.evidencias.outraTexto)
+
+  const marcadas = DISPOSICOES.filter((d) => r.disposicoes?.[d.id]?.marcado)
+  if (marcadas.length === 0) faltam.push('03 · Disposição imediata')
+  for (const { id, rotulo } of marcadas) {
+    const d = r.disposicoes[id]
+    exigir('03', `${rotulo}: quantidade`, d.quantidade)
+    exigir('03', `${rotulo}: responsável`, d.responsavel)
+    exigir('03', `${rotulo}: data`, d.data)
+    if (id === 'CONCESSAO') exigir('03', `${rotulo}: aprovado por`, d.aprovadoPor)
+  }
+  exigir('03', 'Outros itens do lote verificados', r.outrosVerificados)
+  exigir('03', 'Custo estimado (pode ser 0)', r.custo)
+
+  exigir('04', 'Custo que exige ação (limite)', r.custoLimite)
+  exigir('04', 'Decisão', r.decisao?.tipo)
+  exigir('04', 'Responsável pela decisão', r.decisao?.responsavel)
+  exigir('04', 'Data da decisão', r.decisao?.data)
+
+  const comAcao = r.decisao?.tipo === 'ACAO'
+  if (comAcao) {
+    exigir('05', 'Equipe da análise', r.equipe)
+    for (let i = 0; i < 5; i++) exigir('05', `${i + 1}º porquê`, r.porques?.[i])
+    const categorias = ISHIKAWA.filter((m) => r.ishikawa?.[m.id]?.marcado)
+    if (categorias.length === 0) faltam.push('05 · Ishikawa: marque ao menos uma categoria')
+    for (const { id, rotulo } of categorias) exigir('05', `Ishikawa ${rotulo}: descrição`, r.ishikawa[id].descricao)
+    exigir('05', 'Causa raiz', r.causaRaiz)
+
+    if (!r.acoes?.length) faltam.push('06 · Ao menos uma ação')
+    ;(r.acoes ?? []).forEach((a, i) => {
+      for (const [campo, nome] of [['oque', 'o quê'], ['porque', 'por quê'], ['quem', 'quem'], ['onde', 'onde'], ['quando', 'quando'], ['como', 'como'], ['custo', 'quanto (pode ser 0)']]) {
+        exigir('06', `Ação ${i + 1}: ${nome}`, a[campo])
+      }
+      if (!a.ok) faltam.push(`06 · Ação ${i + 1}: concluir (OK)`)
+    })
+    exigir('06', 'Documentos a atualizar', r.documentosAtualizar)
+
+    const v = r.verificacao ?? {}
+    exigir('07', 'Data prevista', v.dataPrevista)
+    exigir('07', 'Data da verificação', v.data)
+    exigir('07', 'Nova ocorrência no período', v.novaOcorrencia)
+    if (v.novaOcorrencia) exigir('07', 'RNC da nova ocorrência', v.rncNova)
+    exigir('07', 'Resultado', v.resultado)
+    exigir('07', 'Como foi verificado', v.como)
+
+    exigir('08', 'Responsável pelas ações: nome', r.assinaturas?.responsavelAcoes?.nome)
+    exigir('08', 'Responsável pelas ações: data', r.assinaturas?.responsavelAcoes?.data)
+  }
+  exigir('08', 'Verificação da Qualidade: nome', r.assinaturas?.qualidade?.nome)
+  exigir('08', 'Verificação da Qualidade: data', r.assinaturas?.qualidade?.data)
+  return faltam
+}
+
 function completa(r) {
   const status = statusDe(r)
-  return { ...r, status, statusRotulo: STATUS[status], ...prazoDe(r), criterios: criteriosDeAcao(r, itens) }
+  return { ...r, status, statusRotulo: STATUS[status], ...prazoDe(r), criterios: criteriosDeAcao(r, itens), pendencias: pendenciasDe(r) }
 }
 
 function buscar(id) {
@@ -286,7 +368,8 @@ export const rnc = {
     if (qtd == null || qtd <= 0) throw new AppError('Informe a quantidade afetada.', 400)
     if (!UNIDADES.includes(unidade)) throw new AppError('Escolha a unidade da quantidade.', 400)
     const relato = texto(descricao)
-    if (tipoProblema === 'Outro' && !relato) throw new AppError('Descreva o que aconteceu.', 400)
+    if (!relato) throw new AppError('Descreva o que aconteceu.', 400)
+    if (!ordem && !texto(produto, 200)) throw new AppError('Bipe a ordem de serviço ou escreva o produto.', 400)
 
     const ano = agora.getFullYear()
     const sequencia = itens.reduce((max, i) => (i.ano === ano ? Math.max(max, i.sequencia) : max), 0) + 1
@@ -311,7 +394,7 @@ export const rnc = {
       gravidade: null,
       reincidencia: { sim: null, rncAnterior: '' },
       requisito: '',
-      encontrado: relato ? `${tipoProblema}. ${relato}` : tipoProblema,
+      encontrado: `${tipoProblema}. ${relato}`,
       evidencias: { foto: false, relatorio: false, amostra: false, email: false, outra: false, outraTexto: '' },
       fotos: [],
       disposicoes: EDITAVEIS.disposicoes({}),
@@ -365,6 +448,11 @@ export const rnc = {
     }
     const aprovador = texto(nome, 120)
     if (!aprovador) throw new AppError('Informe quem aprova o encerramento.', 400)
+    const faltam = pendenciasDe(r)
+    if (faltam.length) {
+      const resto = faltam.length > 5 ? ` e mais ${faltam.length - 5}` : ''
+      throw new AppError(`Preencha os campos obrigatórios antes de encerrar: ${faltam.slice(0, 5).join('; ')}${resto}.`, 409, 'CAMPOS_OBRIGATORIOS')
+    }
     const p = (n) => String(n).padStart(2, '0')
     r.assinaturas = { ...r.assinaturas, aprovacao: { nome: aprovador, data: `${agora.getFullYear()}-${p(agora.getMonth() + 1)}-${p(agora.getDate())}` } }
     r.encerradaEm = agora.toISOString()

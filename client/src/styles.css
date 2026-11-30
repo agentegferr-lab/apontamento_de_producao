@@ -3697,6 +3697,16 @@ body {
   background: var(--ambar-claro);
   border-radius: var(--raio);
 }
+.rnc__alerta summary {
+  cursor: pointer;
+}
+.rnc__alerta ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.rnc-tratativa > .rnc__alerta {
+  margin-bottom: 12px;
+}
 .rnc__encerrar {
   display: flex;
   flex-wrap: wrap;
