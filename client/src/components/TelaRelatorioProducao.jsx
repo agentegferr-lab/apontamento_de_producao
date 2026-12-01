@@ -716,6 +716,18 @@ export default function TelaRelatorioProducao() {
 
       {dados && (
         <>
+          {dados.lancamentosManuais?.length > 0 && (
+            <div className="relatorio-producao__manual">
+              <strong>Inclui produção lançada manualmente (não apontada no Nomus)</strong>
+              {dados.lancamentosManuais.map((l) => (
+                <span key={`${l.pedido}-${l.data}`}>
+                  {l.pedido} · {formatarNumeroBr(l.quantidade)} {formatarUnidade(l.unidade)} em {l.data.split('-').reverse().join('/')} ·{' '}
+                  {l.centros.join(', ')}
+                </span>
+              ))}
+            </div>
+          )}
+
           {cartoes.length === 0 ? (
             <p className="vazio">Nenhum apontamento registrado neste período.</p>
           ) : (

@@ -69,7 +69,7 @@ function linhaDetalhado(d) {
  * @param doc PDFDocument ja criado (margin definido por quem chama).
  * @param porCentro / detalhado — mesmo formato devolvido por montarRelatorioProducao().
  */
-export function gerarPdfRelatorioProducao(doc, { periodoRotulo, porCentro, detalhado, geradoEm }) {
+export function gerarPdfRelatorioProducao(doc, { periodoRotulo, porCentro, detalhado, geradoEm, lancamentosManuais = [] }) {
   const margemX = doc.page.margins.left
   const margemSuperior = doc.page.margins.top
   const margemInferior = doc.page.margins.bottom
@@ -78,6 +78,15 @@ export function gerarPdfRelatorioProducao(doc, { periodoRotulo, porCentro, detal
   doc.fontSize(18).font('Helvetica-Bold').fillColor('#000').text('Relatório de Produção', margemX, margemSuperior)
   doc.fontSize(11).font('Helvetica').fillColor('#555').text(`Período: ${periodoRotulo}`, margemX, doc.y + 4)
   doc.fontSize(9).fillColor('#888').text(`Gerado em ${geradoEm}`, margemX, doc.y + 2)
+
+  for (const l of lancamentosManuais) {
+    doc.fillColor('#555').text(
+      `Inclui lançamento manual (não apontado no Nomus): ${l.pedido}, ${formatarNumeroBr(l.quantidade)} ${formatarUnidade(l.unidade)} em ${l.data.split('-').reverse().join('/')} (${l.centros.join(', ')}).`,
+      margemX,
+      doc.y + 4,
+      { width: larguraUtil },
+    )
+  }
 
   let y = doc.y + 16
   doc.fillColor('#000')

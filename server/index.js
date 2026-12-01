@@ -8,6 +8,7 @@ import { andamento, PRODUZINDO, PAUSADO } from './andamento.js'
 import PDFDocument from 'pdfkit'
 import { montarKanban } from './kanban.js'
 import { montarRelatorioProducao } from './relatorioProducao.js'
+import { somarLancamentosManuais } from './lancamentosManuais.js'
 import { gerarPdfRelatorioProducao } from './relatorioProducaoPdf.js'
 import { resolverRecursoDaOperacao } from './recursos.js'
 import { situacaoDaOrdem, idsRecusadosPeloNomus } from './ordens.js'
@@ -749,7 +750,8 @@ async function buscarRelatorioProducao(inicio, fim) {
     nomus.funcionarios(),
     mapaPedidosPorOrdem(),
   ])
-  return montarRelatorioProducao({ operacoes, apontamentos, funcionarios, pedidosPorOrdem, inicio, fim })
+  const relatorio = montarRelatorioProducao({ operacoes, apontamentos, funcionarios, pedidosPorOrdem, inicio, fim })
+  return somarLancamentosManuais(relatorio, inicio, fim)
 }
 
 app.get(
@@ -777,6 +779,7 @@ app.get(
       periodoRotulo: rotulo || `${inicio} a ${fim}`,
       porCentro: relatorio.porCentro,
       detalhado: relatorio.detalhado,
+      lancamentosManuais: relatorio.lancamentosManuais,
       geradoEm: new Date().toLocaleString('pt-BR'),
     })
     doc.end()
