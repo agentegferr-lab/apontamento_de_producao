@@ -25,7 +25,7 @@ import * as formularioRnc from './rnc.js'
 import { gerarPdfRnc } from './rncPdf.js'
 import { motoristas } from './motoristas.js'
 import { entregas } from './entregas.js'
-import { materiaisConhecidos, pedirMateriais } from './materiaisPedido.js'
+import { materiaisConhecidos, pedirMateriais, areasPorCategoria } from './materiaisPedido.js'
 import { iniciarRelatorio, obterTrabalho } from './relatorioEntregas.js'
 import { cancelamentos } from './cancelamentos.js'
 
@@ -1022,7 +1022,12 @@ app.get(
     res.json(
       lista.map((e) => {
         const m = materiaisConhecidos(e.pedido)
-        return { ...e, materiais: m ? m.categorias : null, materialItens: m ? m.itens.map((i) => i.descricao) : null }
+        return {
+          ...e,
+          materiais: m ? m.categorias : null,
+          materialItens: m ? m.itens.map((i) => i.descricao) : null,
+          materialAreas: m ? areasPorCategoria(m.itens) : null, // m² do pedido por tipo
+        }
       }),
     )
   }),

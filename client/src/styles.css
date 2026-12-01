@@ -2103,6 +2103,24 @@ body {
 }
 
 /* --- 4 cards de indicadores ----------------------------------------------------------- */
+.entregas__materiais-kpi {
+  margin-bottom: 20px;
+}
+.entregas__materiais-kpi .lista-titulo {
+  margin-bottom: 10px;
+}
+.entregas__materiais-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.entregas__materiais-grade .indicador {
+  border-top: 3px solid var(--amarelo);
+}
+.entregas__materiais-grade .indicador--apagado {
+  border-top-color: var(--linha);
+  background: var(--fundo);
+}
 .entregas__indicadores {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

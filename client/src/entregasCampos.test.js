@@ -15,6 +15,7 @@ import {
   paginar,
   gerarCsvEntregas,
   textoMaterial,
+  metragemPorMaterial,
 } from './entregasCampos.js'
 
 // 2026-07-25 e sabado — bom caso de teste pra semana (nao cai no domingo/inicio de semana).
@@ -216,4 +217,22 @@ test('textoMaterial: traco enquanto nao resolvido ou vazio', () => {
   assert.equal(textoMaterial(null), '—')
   assert.equal(textoMaterial([]), '—')
   assert.equal(textoMaterial(['Telha simples']), 'Telha simples')
+})
+
+test('metragemPorMaterial reparte a metragem da entrega pelos tipos do pedido', () => {
+  const r = metragemPorMaterial([
+    { metragem: 187.5, materialAreas: { 'Telha forro': 187.5 } },
+    { metragem: 100, materialAreas: { 'Telha sanduíche': 300, 'Telha simples': 100 } }, // entrega parcial
+    { metragem: 50, materialAreas: { 'Telha forro': 80 } },
+    { metragem: 20, materialAreas: null },
+    { metragem: 5, materialAreas: {} },
+    { metragem: null, materialAreas: { 'Telha forro': 10 } },
+  ])
+  assert.deepEqual(r.tipos, [
+    { categoria: 'Telha forro', metros: 237.5, entregas: 2 },
+    { categoria: 'Telha sanduíche', metros: 75, entregas: 1 },
+    { categoria: 'Telha simples', metros: 25, entregas: 1 },
+  ])
+  assert.deepEqual(r.aguardando, { metros: 20, entregas: 1 })
+  assert.deepEqual(r.semTipo, { metros: 5, entregas: 1 })
 })

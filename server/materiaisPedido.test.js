@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { categorizarMaterial, resumirMateriais, chaveDoPedido, entradaValida } from './materiaisPedido.js'
+import { categorizarMaterial, resumirMateriais, chaveDoPedido, entradaValida, areasPorCategoria, semQuantidades } from './materiaisPedido.js'
 
 test('categorizarMaterial reconhece as descricoes reais do catalogo', () => {
   const casos = [
@@ -60,4 +60,25 @@ test('entradaValida: material resolvido vale sempre; "nao encontrado" expira em 
   assert.equal(entradaValida({ categorias: ['Telha simples'], itens: [], em: agora - 365 * 24 * 3600 * 1000 }, agora), true)
   assert.equal(entradaValida({ categorias: [], itens: [], naoEncontrado: true, em: agora - 3600 * 1000 }, agora), true)
   assert.equal(entradaValida({ categorias: [], itens: [], naoEncontrado: true, em: agora - 25 * 3600 * 1000 }, agora), false)
+})
+
+test('areasPorCategoria: soma os m² por tipo e junta o transpasse na telha principal', () => {
+  const { itens } = resumirMateriais([
+    { descricao: 'TELHA SEMI SAND. TR40 - 980mm - COM PINTURA', quantidade: '1.204,7', unidade: 'M2' },
+    { descricao: 'TELHA SIMPLES TR25', quantidade: '10', unidade: 'M2' },
+    { descricao: 'TRANSPASSE - COM PINTURA', quantidade: '3,4', unidade: 'M2' },
+    { descricao: 'PARAFUSO 12 X 4 (TELHAS)', quantidade: '200', unidade: 'UNID' },
+  ])
+  const areas = areasPorCategoria(itens)
+  assert.deepEqual(Object.keys(areas).sort(), ['Telha semi sanduíche', 'Telha simples'])
+  assert.equal(Number(areas['Telha semi sanduíche'].toFixed(2)), 1208.1)
+  assert.equal(areas['Telha simples'], 10)
+})
+
+test('areasPorCategoria: cache antigo (sem quantidade) devolve null e pede nova busca', () => {
+  const antigo = resumirMateriais(['TELHA SIMPLES TR25'])
+  assert.equal(areasPorCategoria(antigo.itens), null)
+  assert.equal(semQuantidades(antigo), true)
+  assert.equal(semQuantidades({ itens: [] }), false)
+  assert.deepEqual(areasPorCategoria([]), {})
 })

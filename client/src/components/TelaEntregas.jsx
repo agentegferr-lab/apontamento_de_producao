@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { formatarDataBr } from '../planejamentoCampos.js'
-import { formatarMoedaNumero } from '../numero.js'
+import { formatarMoedaNumero, formatarNumeroBr } from '../numero.js'
 import MenuAcoes from './MenuAcoes.jsx'
 import ModalConfirmar from './ModalConfirmar.jsx'
 import {
@@ -18,6 +18,7 @@ import {
   filtrarPorSelecao,
   paginar,
   gerarCsvEntregas,
+  metragemPorMaterial,
 } from '../entregasCampos.js'
 
 const MODOS_PERIODO = [
@@ -60,7 +61,7 @@ export default function TelaEntregas({ adminLiberado, onPedirSenha }) {
 
   // O material de cada pedido e buscado no Nomus em segundo plano pelo servidor (`materiais:
   // null` = ainda nao resolvido): relê a lista algumas vezes ate preencher, sem F5.
-  const faltaMaterial = (entregas ?? []).some((e) => e.materiais === null)
+  const faltaMaterial = (entregas ?? []).some((e) => e.materiais === null || e.materialAreas === null)
   useEffect(() => {
     if (!faltaMaterial) return undefined
     // Muitos pedidos antigos podem levar alguns minutos (uma consulta ao Nomus por pedido).
@@ -568,6 +569,7 @@ function Relatorio({ entregas, motoristas, caminhoes, onMudou, onErro }) {
   const periodo = useMemo(() => intervaloDoPeriodo(modo, referencia), [modo, referencia])
   const doPeriodo = useMemo(() => filtrarPorPeriodo(entregas, periodo), [entregas, periodo])
   const totais = useMemo(() => somarTotais(doPeriodo), [doPeriodo])
+  const porMaterial = useMemo(() => metragemPorMaterial(doPeriodo), [doPeriodo])
   const ativos = useMemo(() => motoristasAtivos(motoristas), [motoristas])
 
   const nomeMotorista = useMemo(() => new Map(motoristas.map((m) => [m.id, m.nome])), [motoristas])
@@ -691,6 +693,29 @@ function Relatorio({ entregas, motoristas, caminhoes, onMudou, onErro }) {
           </span>
         </div>
       </div>
+
+      {totais.metragem > 0 && (
+        <section className="entregas__materiais-kpi" aria-label="Metragem entregue por tipo de material">
+          <h2 className="lista-titulo">Metragem entregue por tipo</h2>
+          <div className="entregas__materiais-grade">
+            {[
+              ...porMaterial.tipos,
+              { categoria: 'Sem tipo identificado', ...porMaterial.semTipo, apagado: true },
+              { categoria: 'Buscando no Nomus...', ...porMaterial.aguardando, apagado: true },
+            ]
+              .filter((t) => t.metros > 0)
+              .map((t) => (
+                <div className={`indicador ${t.apagado ? 'indicador--apagado' : ''}`} key={t.categoria}>
+                  <span className="indicador__titulo">{t.categoria}</span>
+                  <span className="indicador__valor">{formatarMetragem(t.metros)}</span>
+                  <span className="indicador__aux">
+                    {formatarNumeroBr((t.metros / totais.metragem) * 100)}% do total · {t.entregas} {pluralizar(t.entregas, 'entrega', 'entregas')}
+                  </span>
+                </div>
+              ))}
+          </div>
+        </section>
+      )}
 
       {sucesso && <p className="aviso aviso--ok">{sucesso}</p>}
 

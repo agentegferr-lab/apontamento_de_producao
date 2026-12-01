@@ -200,3 +200,43 @@ export function gerarCsvEntregas(linhas, { nomeMotorista, placaCaminhao }) {
   )
   return '﻿' + [cabecalho.join(';'), ...corpo].join('\r\n')
 }
+
+/**
+ * m² entregues por tipo de material. A metragem de cada entrega e repartida na proporcao dos m²
+ * de cada tipo no pedido (assim a soma bate com a "Metragem total", inclusive em entrega
+ * parcial). `aguardando` = pedido ainda nao consultado no Nomus; `semTipo` = pedido sem item em
+ * m² (ou nao encontrado).
+ */
+export function metragemPorMaterial(entregas) {
+  const tipos = new Map()
+  const aguardando = { metros: 0, entregas: 0 }
+  const semTipo = { metros: 0, entregas: 0 }
+  const somar = (grupo, metros) => {
+    grupo.metros += metros
+    grupo.entregas += 1
+  }
+  for (const e of entregas ?? []) {
+    const metros = Number(e.metragem) || 0
+    if (metros <= 0) continue
+    if (!e.materialAreas) {
+      somar(aguardando, metros)
+      continue
+    }
+    const partes = Object.entries(e.materialAreas).filter(([, area]) => area > 0)
+    const total = partes.reduce((soma, [, area]) => soma + area, 0)
+    if (total <= 0) {
+      somar(semTipo, metros)
+      continue
+    }
+    for (const [categoria, area] of partes) {
+      if (!tipos.has(categoria)) tipos.set(categoria, { categoria, metros: 0, entregas: 0 })
+      somar(tipos.get(categoria), (metros * area) / total)
+    }
+  }
+  const fechar = (g) => ({ ...g, metros: Math.round(g.metros * 100) / 100 })
+  return {
+    tipos: [...tipos.values()].map(fechar).sort((a, b) => b.metros - a.metros),
+    aguardando: fechar(aguardando),
+    semTipo: fechar(semTipo),
+  }
+}

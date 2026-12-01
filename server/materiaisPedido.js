@@ -59,12 +59,56 @@ export function categorizarMaterial(descricao) {
   return 'Outros'
 }
 
-/** Descricoes dos itens -> { categorias (sem repetir, na ordem do pedido), itens }. */
-export function resumirMateriais(descricoes) {
-  const itens = (descricoes ?? [])
-    .filter((d) => d != null && String(d).trim() !== '')
-    .map((descricao) => ({ descricao: String(descricao).trim(), categoria: categorizarMaterial(descricao) }))
+/** Quantidade do Nomus em texto BR ("1.204,7") -> numero. */
+function quantidadeBr(texto) {
+  const n = Number(String(texto ?? '').trim().replace(/\./g, '').replace(',', '.'))
+  return Number.isFinite(n) ? n : 0
+}
+
+/**
+ * Itens do pedido -> { categorias (sem repetir, na ordem do pedido), itens }. Cada entrada e a
+ * descricao do produto ou { descricao, quantidade (texto BR do Nomus), unidade (sigla) }.
+ */
+export function resumirMateriais(entradas) {
+  const itens = (entradas ?? [])
+    .map((e) => (e != null && typeof e === 'object' ? e : { descricao: e }))
+    .filter((e) => e.descricao != null && String(e.descricao).trim() !== '')
+    .map((e) => {
+      const descricao = String(e.descricao).trim()
+      const item = { descricao, categoria: categorizarMaterial(descricao) }
+      if ('quantidade' in e) Object.assign(item, { quantidade: quantidadeBr(e.quantidade), unidade: e.unidade ?? null })
+      return item
+    })
   return { categorias: [...new Set(itens.map((i) => i.categoria))], itens }
+}
+
+/** Entrada antiga do cache, de quando se guardava so a descricao: falta a quantidade dos itens. */
+export function semQuantidades(entrada) {
+  return Boolean(entrada?.itens?.some((i) => !('quantidade' in i)))
+}
+
+/**
+ * m² do pedido por categoria de material (so itens vendidos em M2) — base da metragem entregue
+ * por tipo na tela de Entregas. O TRANSPASSE (sobreposicao da telha, vem como item separado)
+ * conta junto da telha de maior metragem do pedido. null = quantidades ainda nao buscadas.
+ */
+export function areasPorCategoria(itens) {
+  if (semQuantidades({ itens })) return null
+  const areas = {}
+  let transpasse = 0
+  for (const i of itens ?? []) {
+    if (semAcento(i.unidade).trim() !== 'M2' || !(i.quantidade > 0)) continue
+    if (/TRANSPASSE/.test(semAcento(i.descricao))) transpasse += i.quantidade
+    else areas[i.categoria] = (areas[i.categoria] ?? 0) + i.quantidade
+  }
+  if (transpasse > 0) {
+    const telha = Object.keys(areas)
+      .filter((c) => c.startsWith('Telha'))
+      .sort((a, b) => areas[b] - areas[a])[0]
+    const destino = telha ?? 'Transpasse'
+    areas[destino] = (areas[destino] ?? 0) + transpasse
+  }
+  return areas
 }
 
 /** "2019" / "PD 02019" / "pd02019" -> chave "2019" (mesma normalizacao dos pedidos ocultos). */
@@ -136,13 +180,17 @@ async function resolverPedido(chave) {
     persistir()
     return
   }
-  const descricoes = []
+  const itens = []
   for (const item of pedido.itensPedido ?? []) {
     if (item?.idProduto == null) continue
     const produto = await nomus.produtoPorId(item.idProduto)
-    descricoes.push(produto?.descricao ?? produto?.nome ?? null)
+    itens.push({
+      descricao: produto?.descricao ?? produto?.nome ?? null,
+      quantidade: item.quantidade ?? null,
+      unidade: produto?.siglaUnidadeMedida ?? null,
+    })
   }
-  cache.set(chave, { ...resumirMateriais(descricoes), em: Date.now() })
+  cache.set(chave, { ...resumirMateriais(itens), em: Date.now() })
   persistir()
 }
 
@@ -164,7 +212,9 @@ async function processarFila() {
 export function pedirMateriais(pedidos) {
   for (const pedido of pedidos ?? []) {
     const chave = chaveDoPedido(pedido)
-    if (!chave || entradaValida(cache.get(chave)) || fila.has(chave)) continue
+    const entrada = cache.get(chave)
+    // Entrada sem quantidades continua valendo na tela, mas e rebuscada pra completar.
+    if (!chave || (entradaValida(entrada) && !semQuantidades(entrada)) || fila.has(chave)) continue
     if ((proximaTentativa.get(chave) ?? 0) > Date.now()) continue
     fila.add(chave)
   }
