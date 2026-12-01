@@ -84,6 +84,7 @@ export function rankingPorMotorista(entregasFiltradas, motoristas) {
   const motoristaPorId = new Map(motoristas.map((m) => [m.id, m]))
   const acumulado = new Map()
   for (const e of entregasFiltradas) {
+    if (e.manual) continue // lancamento manual nao tem motorista: nao entra no ranking
     const atual = acumulado.get(e.motoristaId) ?? { pedidos: 0, metragem: 0, valor: 0 }
     atual.pedidos += 1
     if (e.metragem != null) atual.metragem += e.metragem
@@ -186,7 +187,7 @@ export function gerarCsvEntregas(linhas, { nomeMotorista, placaCaminhao }) {
   const corpo = linhas.map((e) =>
     [
       formatarDataBr(e.data),
-      nomeMotorista.get(e.motoristaId) ?? '—',
+      nomeMotorista.get(e.motoristaId) ?? e.motorista ?? '—',
       placaCaminhao.get(e.caminhaoId) ?? '—',
       e.pedido,
       e.cliente ?? '—',

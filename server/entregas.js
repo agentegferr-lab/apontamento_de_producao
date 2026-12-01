@@ -6,6 +6,7 @@ import { AppError } from './erros.js'
 import { REGEX_DATA } from './planejamento.js'
 import { motoristas } from './motoristas.js'
 import { caminhoes } from './caminhoes.js'
+import { entregasManuais } from './lancamentosManuais.js'
 
 /**
  * Lancamentos de entrega (motorista registra quais pedidos entregou) — mesmo padrao JSON
@@ -91,8 +92,9 @@ export function validarLancamento({ motoristaId, caminhaoId, data, pedidos }, { 
 }
 
 export const entregas = {
+  /** As lancadas na tela mais as manuais do codigo (server/lancamentosManuais.js), que nao vao pro arquivo. */
   listar() {
-    return [...itens]
+    return [...itens, ...entregasManuais(itens)]
   },
 
   /** Cria um registro por pedido informado, todos com o mesmo motorista/caminhao/data. */

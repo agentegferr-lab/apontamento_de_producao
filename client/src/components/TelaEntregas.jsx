@@ -850,7 +850,7 @@ function Relatorio({ entregas, motoristas, caminhoes, onMudou, onErro }) {
                 {paginaAtual.map((e) => (
                   <tr key={e.id}>
                     <td data-rotulo="Data">{formatarDataBr(e.data)}</td>
-                    <td data-rotulo="Motorista">{nomeMotorista.get(e.motoristaId) ?? '—'}</td>
+                    <td data-rotulo="Motorista">{nomeMotorista.get(e.motoristaId) ?? e.motorista ?? '—'}</td>
                     <td data-rotulo="Caminhão">{placaCaminhao.get(e.caminhaoId) ?? '—'}</td>
                     <td data-rotulo="Pedido">{e.pedido}</td>
                     <td data-rotulo="Cliente" className="entregas__col-cliente entregas__celula-truncada" title={e.cliente ?? '—'}>
@@ -883,10 +883,13 @@ function Relatorio({ entregas, motoristas, caminhoes, onMudou, onErro }) {
                       <span className="status-badge status-badge--entregue">Entregue</span>
                     </td>
                     <td data-rotulo="Ações" className="entregas__col-acoes">
-                      <MenuAcoes
-                        rotulo={`a entrega do pedido ${e.pedido}`}
-                        itens={[{ texto: 'Excluir entrega', perigo: true, aoClicar: () => setEntregaParaExcluir(e) }]}
-                      />
+                      {/* Lançamento manual vem do código do servidor (server/lancamentosManuais.js): não há o que excluir aqui. */}
+                      {!e.manual && (
+                        <MenuAcoes
+                          rotulo={`a entrega do pedido ${e.pedido}`}
+                          itens={[{ texto: 'Excluir entrega', perigo: true, aoClicar: () => setEntregaParaExcluir(e) }]}
+                        />
+                      )}
                     </td>
                   </tr>
                 ))}

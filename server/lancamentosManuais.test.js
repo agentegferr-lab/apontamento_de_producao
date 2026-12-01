@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { somarLancamentosManuais } from './lancamentosManuais.js'
+import { somarLancamentosManuais, entregasManuais } from './lancamentosManuais.js'
 
 const LANCAMENTO = {
   data: '2026-11-20',
@@ -50,4 +50,27 @@ test('nao altera o relatorio recebido', () => {
   const original = relatorio()
   somarLancamentosManuais(original, '2026-11-20', '2026-11-20', [LANCAMENTO])
   assert.deepEqual(original, relatorio())
+})
+
+
+const COM_ENTREGA = { ...LANCAMENTO, entrega: { cliente: 'Cliente Teste' } }
+
+test('entregasManuais: vira uma entrega sem motorista nem caminhao, na data do lancamento', () => {
+  const [entrega] = entregasManuais([], [COM_ENTREGA])
+  assert.deepEqual(
+    { pedido: entrega.pedido, metragem: entrega.metragem, valor: entrega.valor, cliente: entrega.cliente, data: entrega.data },
+    { pedido: 'PD 00001', metragem: 300, valor: 900, cliente: 'Cliente Teste', data: '2026-11-20' },
+  )
+  assert.equal(entrega.manual, true)
+  assert.equal(entrega.motoristaId, null)
+  assert.equal(entrega.motorista, 'Lançamento manual')
+})
+
+test('entregasManuais: so quem tem `entrega` conta como entregue', () => {
+  assert.deepEqual(entregasManuais([], [LANCAMENTO]), [])
+})
+
+test('entregasManuais: se o pedido ja foi lancado na tela com a mesma metragem, nao conta de novo', () => {
+  assert.equal(entregasManuais([{ pedido: 'PD 1', metragem: 300 }], [COM_ENTREGA]).length, 0)
+  assert.equal(entregasManuais([{ pedido: 'PD 1', metragem: 100 }], [COM_ENTREGA]).length, 1) // outra parte do pedido
 })

@@ -236,3 +236,11 @@ test('metragemPorMaterial reparte a metragem da entrega pelos tipos do pedido', 
   assert.deepEqual(r.aguardando, { metros: 20, entregas: 1 })
   assert.deepEqual(r.semTipo, { metros: 5, entregas: 1 })
 })
+
+test('rankingPorMotorista: lancamento manual (sem motorista) nao entra no ranking', () => {
+  const resultado = rankingPorMotorista(
+    [{ motoristaId: 'a', metragem: 10, valor: 1 }, { manual: true, motoristaId: null, metragem: 999, valor: 999 }],
+    [{ id: 'a', nome: 'Joao', ativo: true }],
+  )
+  assert.deepEqual(resultado.map((r) => r.nome), ['Joao'])
+})

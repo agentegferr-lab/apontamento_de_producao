@@ -1,8 +1,9 @@
 /**
- * Producao que aconteceu mas nao foi apontada no Nomus, informada pela GFERRO para fechar o mes. Soma so no Relatorio
- * de Producao (tela, CSV, PDF e quem le GET /api/relatorio-producao, como a intranet): nao grava nada no Nomus e a ordem
- * continua no quadro como estava. Se a mesma producao for apontada depois no terminal, informe so o que falta (ou retire
- * o lancamento daqui) para ela nao contar duas vezes.
+ * Producao que aconteceu mas nao foi apontada no Nomus, informada pela GFERRO para fechar o mes. Soma no Relatorio de
+ * Producao (tela, CSV, PDF) e, quando tem `entrega`, tambem em Entregas (lista, metragem por tipo e relatorios) — e em
+ * quem le GET /api/relatorio-producao e GET /api/entregas, como a intranet. Nao grava nada no Nomus nem em dados/, e a
+ * ordem continua no quadro como estava. Se a mesma producao for apontada ou entregue depois, informe so o que falta (ou
+ * retire o lancamento daqui) para ela nao contar duas vezes.
  */
 export const LANCAMENTOS_MANUAIS = [
   {
@@ -18,8 +19,34 @@ export const LANCAMENTOS_MANUAIS = [
       { centro: 'EXPEDIÇÃO', operacao: 40, descricao: 'ESTOCAGEM' },
       { centro: 'LOGÍSTICA', operacao: 50, descricao: 'LOGÍSTICA - EM TRÂNSITO' },
     ],
+    entrega: { cliente: 'CARDOZO EPI SOROCABA EIRELI' }, // conta tambem como entregue no mesmo dia
   },
 ]
+
+const numeroDoPedido = (pedido) => Number(String(pedido ?? '').replace(/\D/g, ''))
+
+/**
+ * Os lancamentos manuais que sao entregas, no formato de server/entregas.js (sem motorista nem caminhao). Fica de fora o
+ * que alguem ja lancou na tela (mesmo pedido e mesma metragem), para nao contar duas vezes.
+ */
+export function entregasManuais(registradas = [], lancamentos = LANCAMENTOS_MANUAIS) {
+  return lancamentos
+    .filter((l) => l.entrega)
+    .filter((l) => !registradas.some((r) => numeroDoPedido(r.pedido) === numeroDoPedido(l.pedido) && r.metragem === l.quantidade))
+    .map((l) => ({
+      id: `manual-${numeroDoPedido(l.pedido)}-${l.data}`,
+      manual: true,
+      motoristaId: null,
+      caminhaoId: null,
+      motorista: 'Lançamento manual',
+      pedido: l.pedido,
+      metragem: l.quantidade,
+      valor: l.valor,
+      cliente: l.entrega.cliente ?? null,
+      data: l.data,
+      criadoEm: `${l.data}T12:00:00.000Z`,
+    }))
+}
 
 // Ordem do fluxo fisico, so pra encaixar um centro que o periodo ainda nao tinha.
 const ORDEM_DOS_CENTROS = ['CORTE', 'CORTE/DOBRA', 'PINTURA', 'COLAGEM', 'EXPEDIÇÃO', 'LOGÍSTICA']
