@@ -397,8 +397,8 @@ export default function TelaLeitura({ onMudouAndamento, adminLiberado = false, o
           <div className="modal__caixa">
             <h2 className="modal__titulo">Por que está parando?</h2>
             <p className="modal__texto">
-              O tempo parado não conta como produção. Ele é gravado no Nomus com este motivo,
-              separado do tempo produzido.
+              O tempo parado não conta como produção. Nos motivos do Nomus ele é gravado lá, separado do
+              tempo produzido; "Pausa para refeição" e "Falta de material" ficam só neste terminal.
             </p>
             <div className="escolha escolha--modal">
               {escolhendoMotivo.motivos.map((m) => (

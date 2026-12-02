@@ -97,6 +97,8 @@ export const andamento = {
       inicio: registro.dataHoraInicial,
       fim,
       enviado: false,
+      // Pausa por motivo que so existe no app (ver paradasLocais.js): nunca vai pro Nomus.
+      ...(pausado && registro.paradaAtual.local ? { local: true } : {}),
     })
 
     registro.estado = abrir?.estado ?? registro.estado

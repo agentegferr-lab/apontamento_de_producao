@@ -29,6 +29,7 @@ import { entregas } from './entregas.js'
 import { materiaisConhecidos, pedirMateriais, areasPorCategoria } from './materiaisPedido.js'
 import { iniciarRelatorio, obterTrabalho } from './relatorioEntregas.js'
 import { cancelamentos } from './cancelamentos.js'
+import { motivoLocalPorId, motivosDaTela, segmentosParaNomus } from './paradasLocais.js'
 
 // Pedidos das entregas, das mais recentes pras mais antigas (o que a tela mostra primeiro sai antes).
 function pedidosMaisRecentesPrimeiro(lista) {
@@ -259,7 +260,8 @@ app.get(
           : !a.aptQtdProduzida && !a.aptPercentualProdAndamento,
       )
 
-    res.json(motivos.map(paraTela))
+    // Falta de material e Pausa para refeicao existem so no app (ver server/paradasLocais.js).
+    res.json(motivosDaTela(motivos.map(paraTela)))
   }),
 )
 
@@ -359,16 +361,16 @@ app.post(
       )
     }
 
-    const parada = (await nomus.atividades(aberto.idRecurso)).find(
-      (a) => Number(a.id) === Number(idAtividadeParada),
-    )
+    const parada =
+      motivoLocalPorId(idAtividadeParada) ??
+      (await nomus.atividades(aberto.idRecurso)).find((a) => Number(a.id) === Number(idAtividadeParada))
     if (!parada) throw new AppError('Escolha um motivo de parada.', 400, 'MOTIVO_INDEFINIDO')
 
     // Nada vai pro Nomus agora: so fecha o segmento de producao e abre um de parada. Gravar
     // aqui faria o kanban tratar a etapa como concluida e mover o card no meio do almoco.
     const pausado = andamento.fecharSegmento(aberto.id, agoraLocalISO(), {
       estado: PAUSADO,
-      paradaAtual: { idAtividade: parada.id, nomeAtividade: parada.nome },
+      paradaAtual: { idAtividade: parada.id, nomeAtividade: parada.nome, local: parada.local === true },
       inicio: agoraLocalISO(),
     })
 
@@ -434,9 +436,8 @@ app.post(
     // desfazer. Se TODOS forem zero, manda um: sem apontamento a etapa nunca conclui.
     // O indice ORIGINAL viaja junto: e ele que marcarEnviado usa, e filtrar desalinharia o
     // retry, que passaria a marcar o segmento errado.
-    const comIndice = registro.segmentos.map((seg, i) => ({ seg, i }))
-    const uteis = comIndice.filter(({ seg }) => seg.fim > seg.inicio)
-    const aEnviar = uteis.length > 0 ? uteis : comIndice.slice(0, 1)
+    // Pausa local (Falta de material / refeicao) nao tem atividade no Nomus e nao e enviada.
+    const aEnviar = segmentosParaNomus(registro.segmentos)
 
     // A quantidade vai toda no ULTIMO segmento de producao. Reparti-la entre os intervalos
     // seria inventar dado — ninguem sabe quanto saiu antes e depois do almoco. O total da
