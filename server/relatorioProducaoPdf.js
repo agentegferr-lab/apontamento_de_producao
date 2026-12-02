@@ -52,6 +52,20 @@ const COLUNAS = [
   { chave: 'duracao', titulo: 'Duração', largura: 44 },
 ]
 
+const COLUNAS_PAUSAS = [
+  { titulo: 'Data', largura: 42 },
+  { titulo: 'Início', largura: 36 },
+  { titulo: 'Fim', largura: 36 },
+  { titulo: 'Duração', largura: 44 },
+  { titulo: 'Motivo', largura: 105 },
+  { titulo: 'OS', largura: 70 },
+  { titulo: 'Etapa', largura: 72 },
+  { titulo: 'Colaborador', largura: 100 },
+]
+
+const dataCurta = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—')
+const horaCurta = (iso) => (iso ? iso.slice(11, 16) : '—')
+
 function linhaDetalhado(d) {
   return {
     dataHora: d.dataHoraFinal ?? '—',
@@ -69,7 +83,7 @@ function linhaDetalhado(d) {
  * @param doc PDFDocument ja criado (margin definido por quem chama).
  * @param porCentro / detalhado — mesmo formato devolvido por montarRelatorioProducao().
  */
-export function gerarPdfRelatorioProducao(doc, { periodoRotulo, porCentro, detalhado, geradoEm, lancamentosManuais = [] }) {
+export function gerarPdfRelatorioProducao(doc, { periodoRotulo, porCentro, detalhado, geradoEm, lancamentosManuais = [], pausas = null }) {
   const margemX = doc.page.margins.left
   const margemSuperior = doc.page.margins.top
   const margemInferior = doc.page.margins.bottom
@@ -113,6 +127,32 @@ export function gerarPdfRelatorioProducao(doc, { periodoRotulo, porCentro, detal
     y = doc.y + 4
   }
 
+  // Pausas: resumo por motivo aqui (junto do resumo por centro); a lista completa vai no fim.
+  const listaPausas = pausas?.lista ?? []
+  if (pausas) {
+    y += 12
+    doc.fontSize(13).font('Helvetica-Bold').fillColor('#000').text('Pausas do período', margemX, y)
+    y = doc.y + 8
+    doc.fontSize(9)
+    if (listaPausas.length === 0) {
+      doc.font('Helvetica').fillColor('#888').text('Nenhuma pausa registrada neste período.', margemX, y)
+      y = doc.y
+    } else {
+      const { total, porMotivo } = pausas.resumo
+      doc.fillColor('#000').font('Helvetica-Bold').text('Tempo parado total', margemX, y, { continued: true })
+      doc.font('Helvetica').text(`  ${formatarDuracao(total.tempoMs)} · ${total.pausas} ${total.pausas === 1 ? 'pausa' : 'pausas'}`)
+      y = doc.y + 4
+      for (const m of porMotivo) {
+        const pct = total.tempoMs > 0 ? formatarNumeroBr((m.tempoMs / total.tempoMs) * 100) : '0'
+        doc.fillColor('#000').font('Helvetica-Bold').text(m.motivo, margemX, y, { continued: true })
+        doc
+          .font('Helvetica')
+          .text(`  ${formatarDuracao(m.tempoMs)} · ${m.pausas} ${m.pausas === 1 ? 'pausa' : 'pausas'} · ${pct}% do tempo parado${m.local ? ' · só no app' : ''}`)
+        y = doc.y + 4
+      }
+    }
+  }
+
   y += 12
   doc.fontSize(13).font('Helvetica-Bold').fillColor('#000').text('Apontamentos detalhados', margemX, y)
   y = doc.y + 10
@@ -136,7 +176,7 @@ export function gerarPdfRelatorioProducao(doc, { periodoRotulo, porCentro, detal
 
   if (detalhado.length === 0) {
     doc.fontSize(9).fillColor('#888').text('Nenhum apontamento neste período.', margemX, y)
-    return
+    y = doc.y
   }
 
   for (const d of detalhado) {
@@ -153,5 +193,46 @@ export function gerarPdfRelatorioProducao(doc, { periodoRotulo, porCentro, detal
       x += col.largura
     }
     y += alturaLinha
+  }
+
+  // Lista das pausas, no fim (so quando o chamador mandou o historico e ha pausas).
+  if (listaPausas.length > 0) {
+    if (y + 60 > doc.page.height - margemInferior) {
+      doc.addPage()
+      y = margemSuperior
+    } else {
+      y += 16
+    }
+    doc.fontSize(13).font('Helvetica-Bold').fillColor('#000').text('Pausas detalhadas', margemX, y)
+    y = doc.y + 10
+
+    const cabecalhoPausas = () => {
+      let cx = margemX
+      doc.font('Helvetica-Bold').fontSize(8).fillColor('#555')
+      for (const col of COLUNAS_PAUSAS) {
+        doc.text(col.titulo, cx, y, { width: col.largura, lineBreak: false })
+        cx += col.largura
+      }
+      y += 12
+      doc.moveTo(margemX, y).lineTo(margemX + larguraUtil, y).strokeColor('#ccc').lineWidth(0.5).stroke()
+      y += 4
+      doc.fillColor('#000').font('Helvetica').fontSize(8)
+    }
+    cabecalhoPausas()
+
+    for (const p of listaPausas) {
+      if (y + alturaLinha > doc.page.height - margemInferior) {
+        doc.addPage()
+        y = margemSuperior
+        cabecalhoPausas()
+      }
+      const celulas = [dataCurta(p.data), horaCurta(p.inicio), horaCurta(p.fim), formatarDuracao(p.duracaoMs), p.motivo, p.nomeOrdem ?? '—', p.etapa ?? '—', p.funcionario?.nome ?? '—']
+      let cx = margemX
+      COLUNAS_PAUSAS.forEach((col, i) => {
+        doc.text(truncar(doc, celulas[i], col.largura - 4), cx, y, { width: col.largura, lineBreak: false })
+        cx += col.largura
+      })
+      y += alturaLinha
+    }
   }
 }

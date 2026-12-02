@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { api } from '../api.js'
+import { useState } from 'react'
 import { formatarNumeroBr } from '../numero.js'
 import { formatarDuracao } from '../producaoCampos.js'
 
@@ -12,22 +11,8 @@ const plural = (n, a, b) => (n === 1 ? a : b)
  * (Falta de material, refeicao, manutencao...). O historico e guardado pelo servidor no
  * Finalizar (server/paradas.js); as pausas do app nao existem no Nomus.
  */
-export default function PainelPausas({ inicio, fim }) {
-  const [dados, setDados] = useState(null)
-  const [erro, setErro] = useState(null)
+export default function PainelPausas({ dados, erro }) {
   const [verTodas, setVerTodas] = useState(false)
-
-  useEffect(() => {
-    let cancelado = false
-    setDados(null)
-    api
-      .paradas(inicio, fim)
-      .then((d) => !cancelado && (setDados(d), setErro(null)))
-      .catch((e) => !cancelado && setErro(e.message))
-    return () => {
-      cancelado = true
-    }
-  }, [inicio, fim])
 
   if (erro) return <p className="aviso aviso--erro">{erro}</p>
   if (!dados) return null

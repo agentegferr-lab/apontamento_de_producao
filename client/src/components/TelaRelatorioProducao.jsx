@@ -270,6 +270,9 @@ export default function TelaRelatorioProducao() {
   const [modo, setModo] = useState('dia')
   const [referencia, setReferencia] = useState(() => new Date())
   const [dados, setDados] = useState(null)
+  // Pausas do periodo (server/paradas.js): o painel e o CSV usam o mesmo dado.
+  const [pausas, setPausas] = useState(null)
+  const [erroPausas, setErroPausas] = useState(null)
   const [dadosAnterior, setDadosAnterior] = useState(null)
   const [dadosSpark, setDadosSpark] = useState(null)
   const [visaoGrafico, setVisaoGrafico] = useState('mes') // 'mes' = acumulado do mes | 'ano' = mes a mes
@@ -299,6 +302,18 @@ export default function TelaRelatorioProducao() {
   // O grafico de linhas e SEMPRE do mes (da data de referencia), qualquer que seja o Dia/Semana/Mes
   // escolhido nos cards e na tabela — a meta e mensal.
   const periodoMes = useMemo(() => intervaloDoPeriodo('mes', referencia), [referencia])
+
+  useEffect(() => {
+    let cancelado = false
+    setPausas(null)
+    api
+      .paradas(periodo.inicio, periodo.fim)
+      .then((d) => !cancelado && (setPausas(d), setErroPausas(null)))
+      .catch((e) => !cancelado && setErroPausas(e.message))
+    return () => {
+      cancelado = true
+    }
+  }, [periodo.inicio, periodo.fim])
   const diasSparkChaves = useMemo(() => ultimosDias(periodo.fim, DIAS_SPARKLINE), [periodo.fim])
 
   async function carregarTudo() {
@@ -565,7 +580,7 @@ export default function TelaRelatorioProducao() {
   }
 
   function exportarCsv() {
-    const csv = gerarCsvRelatorioProducao(detalhesFiltrados)
+    const csv = gerarCsvRelatorioProducao(detalhesFiltrados, pausas)
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -926,7 +941,7 @@ export default function TelaRelatorioProducao() {
             </>
           )}
 
-          <PainelPausas inicio={periodo.inicio} fim={periodo.fim} />
+          <PainelPausas dados={pausas} erro={erroPausas} />
 
           <div className="lista-cabecalho">
             <div>

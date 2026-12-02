@@ -89,3 +89,37 @@ test('nomes de colaborador/etapa muito longos nao lancam excecao (truncamento po
   })
   assert.equal(buffer.subarray(0, 5).toString('latin1'), '%PDF-')
 })
+
+const PAUSAS = {
+  lista: [
+    { id: 'a:1', data: '2026-07-27', inicio: '2026-07-27T10:00:00', fim: '2026-07-27T10:45:00', duracaoMs: 45 * 60_000, motivo: 'Falta de material', local: true, nomeOrdem: 'OS 01632 - 001', etapa: 'Corte da telha', funcionario: { nome: 'Ana' } },
+    { id: 'a:3', data: '2026-07-27', inicio: '2026-07-27T12:00:00', fim: '2026-07-27T13:00:00', duracaoMs: 60 * 60_000, motivo: 'Pausa para refeição', local: true, nomeOrdem: 'OS 01632 - 001', etapa: 'Corte da telha', funcionario: { nome: 'Ana' } },
+  ],
+  resumo: {
+    total: { pausas: 2, tempoMs: 105 * 60_000 },
+    porMotivo: [
+      { motivo: 'Pausa para refeição', local: true, pausas: 1, tempoMs: 60 * 60_000 },
+      { motivo: 'Falta de material', local: true, pausas: 1, tempoMs: 45 * 60_000 },
+    ],
+  },
+}
+
+test('pausas: PDF valido com resumo por motivo e lista, tambem sem apontamentos e sem pausas', async () => {
+  const base = { periodoRotulo: '27 de julho de 2026', porCentro: PORCENTRO, detalhado: DETALHADO, geradoEm: '27/07/2026 20:00:00' }
+  for (const dados of [
+    { ...base, pausas: PAUSAS },
+    { ...base, detalhado: [], porCentro: [], pausas: PAUSAS },
+    { ...base, pausas: { lista: [], resumo: { total: { pausas: 0, tempoMs: 0 }, porMotivo: [] } } },
+    base, // chamador antigo, sem historico
+  ]) {
+    const buffer = await gerarBuffer(dados)
+    assert.equal(buffer.subarray(0, 5).toString('latin1'), '%PDF-')
+  }
+})
+
+test('pausas: lista longa quebra de pagina sem lancar excecao', async () => {
+  const lista = Array.from({ length: 150 }, (_, i) => ({ ...PAUSAS.lista[0], id: `p:${i}` }))
+  const um = await gerarBuffer({ periodoRotulo: 'x', porCentro: [], detalhado: [], geradoEm: 'x', pausas: { ...PAUSAS, lista: lista.slice(0, 2) } })
+  const muitas = await gerarBuffer({ periodoRotulo: 'x', porCentro: [], detalhado: [], geradoEm: 'x', pausas: { ...PAUSAS, lista } })
+  assert.ok(muitas.length > um.length * 2)
+})

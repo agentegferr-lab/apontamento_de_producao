@@ -258,3 +258,31 @@ test('serieMensalDoAno: ano passado inteiro e todos os centros; moeda soma valor
   const moeda = serieMensalDoAno(detalhado, { centro: 'LOGÍSTICA', ano: 2025, tipo: 'moeda', agora: new Date(2026, 3, 15) })
   assert.equal(moeda.pontos[11], 500)
 })
+
+test('gerarCsvRelatorioProducao: sem pausas o CSV nao muda; com pausas ganha resumo e detalhe', () => {
+  const sem = gerarCsvRelatorioProducao([])
+  assert.equal(gerarCsvRelatorioProducao([], { lista: [], resumo: null }), sem)
+
+  const pausas = {
+    lista: [
+      { data: '2026-12-02', inicio: '2026-12-02T10:00:00', fim: '2026-12-02T10:45:00', duracaoMs: 45 * 60_000, motivo: 'Falta de material', local: true, nomeOrdem: 'OS 1', etapa: 'Colagem', recurso: 'Secção de Colagem', funcionario: { nome: 'Ana' } },
+      { data: '2026-12-02', inicio: '2026-12-02T14:00:00', fim: '2026-12-02T14:20:00', duracaoMs: 20 * 60_000, motivo: 'Setup', local: false, nomeOrdem: 'OS 2', etapa: 'Corte', recurso: 'TR40', funcionario: { nome: 'Bia' } },
+    ],
+    resumo: {
+      total: { pausas: 2, tempoMs: 65 * 60_000 },
+      porMotivo: [
+        { motivo: 'Falta de material', local: true, pausas: 1, tempoMs: 45 * 60_000 },
+        { motivo: 'Setup', local: false, pausas: 1, tempoMs: 20 * 60_000 },
+      ],
+    },
+  }
+  const linhas = gerarCsvRelatorioProducao([], pausas).slice(1).split('\r\n')
+  const i = linhas.indexOf('Pausas do período — resumo por motivo')
+  assert.ok(i > 0)
+  assert.equal(linhas[i - 1], '') // linha em branco separando do bloco anterior
+  assert.equal(linhas[i + 2], 'Falta de material;Só no app;1;45min;45;69,2')
+  assert.equal(linhas[i + 4], 'Total;;2;1h05;65;')
+  const d = linhas.indexOf('Pausas do período — detalhe')
+  assert.equal(linhas[d + 2], '02/12/2026;10:00;10:45;45min;45;Falta de material;Só no app;OS 1;Colagem;Secção de Colagem;Ana')
+  assert.equal(linhas.at(-1), '02/12/2026;14:00;14:20;20min;20;Setup;Nomus;OS 2;Corte;TR40;Bia')
+})

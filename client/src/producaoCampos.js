@@ -318,7 +318,7 @@ function escaparCsv(valor) {
  * (ver server/relatorioProducao.js) — nao e um valor exato do Nomus, por isso o rotulo deixa
  * isso explicito. Fica vazio quando a OS nao tem pedido/valor resolvido.
  */
-export function gerarCsvRelatorioProducao(linhas) {
+export function gerarCsvRelatorioProducao(linhas, pausas = null) {
   const cabecalho = ['Data/hora final', 'Centro de trabalho', 'OS', 'Etapa', 'Quantidade', 'Unidade', 'Colaborador', 'Duração', 'Valor estimado (R$)']
   const corpo = linhas.map((d) =>
     [
@@ -335,5 +335,32 @@ export function gerarCsvRelatorioProducao(linhas) {
       .map(escaparCsv)
       .join(';'),
   )
-  return '﻿' + [cabecalho.join(';'), ...corpo].join('\r\n')
+  const blocos = [[cabecalho.join(';'), ...corpo]]
+  if (pausas?.lista?.length > 0) blocos.push(csvDasPausas(pausas))
+  return '﻿' + blocos.map((b) => b.join('\r\n')).join('\r\n\r\n')
+}
+
+/**
+ * Pausas do periodo, como blocos extras do mesmo CSV: resumo por motivo e lista. `pausas` e o
+ * devolvido por GET /api/paradas ({ lista, resumo }). Duracao em hh:mm e tambem em minutos
+ * (pra somar no Excel).
+ */
+function csvDasPausas({ lista, resumo }) {
+  const linha = (celulas) => celulas.map(escaparCsv).join(';')
+  const minutos = (ms) => String(Math.round((ms ?? 0) / 60_000))
+  const dataBr = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
+  return [
+    linha(['Pausas do período — resumo por motivo']),
+    linha(['Motivo', 'Origem', 'Pausas', 'Tempo parado', 'Minutos', '% do tempo parado']),
+    ...resumo.porMotivo.map((m) =>
+      linha([m.motivo, m.local ? 'Só no app' : 'Nomus', m.pausas, formatarDuracao(m.tempoMs), minutos(m.tempoMs), resumo.total.tempoMs > 0 ? ((m.tempoMs / resumo.total.tempoMs) * 100).toFixed(1).replace('.', ',') : '0']),
+    ),
+    linha(['Total', '', resumo.total.pausas, formatarDuracao(resumo.total.tempoMs), minutos(resumo.total.tempoMs), '']),
+    '',
+    linha(['Pausas do período — detalhe']),
+    linha(['Data', 'Início', 'Fim', 'Duração', 'Minutos', 'Motivo', 'Origem', 'OS', 'Etapa', 'Setor', 'Colaborador']),
+    ...lista.map((p) =>
+      linha([dataBr(p.data), p.inicio?.slice(11, 16), p.fim?.slice(11, 16), formatarDuracao(p.duracaoMs), minutos(p.duracaoMs), p.motivo, p.local ? 'Só no app' : 'Nomus', p.nomeOrdem ?? '', p.etapa ?? '', p.recurso ?? '', p.funcionario?.nome ?? '']),
+    ),
+  ]
 }

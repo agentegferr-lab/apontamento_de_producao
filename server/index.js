@@ -789,6 +789,7 @@ app.get(
   asyncRoute(async (req, res) => {
     const { inicio, fim, rotulo } = req.query
     const relatorio = await buscarRelatorioProducao(inicio, fim)
+    const listaPausas = paradas.listar({ inicio, fim })
 
     const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true })
     res.setHeader('Content-Type', 'application/pdf')
@@ -799,6 +800,7 @@ app.get(
       porCentro: relatorio.porCentro,
       detalhado: relatorio.detalhado,
       lancamentosManuais: relatorio.lancamentosManuais,
+      pausas: { lista: listaPausas, resumo: resumirParadas(listaPausas) },
       geradoEm: new Date().toLocaleString('pt-BR'),
     })
     doc.end()
