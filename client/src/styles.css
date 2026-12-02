@@ -3775,3 +3775,30 @@ a.botao {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* --- Pausas no Relatorio de Producao ------------------------------------------------------- */
+.pausas {
+  margin: 8px 0 24px;
+}
+.pausas .lista-titulo {
+  margin-bottom: 10px;
+}
+.pausas__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pausas__total {
+  border-top: 3px solid var(--amarelo);
+  background: var(--amarelo-tenue);
+}
+.pausas__vazio {
+  padding: 16px 0;
+}
+.pausas__mais {
+  margin-top: 10px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}

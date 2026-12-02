@@ -69,6 +69,8 @@ export const api = {
   atividades: (idRecurso) => chamar(`/api/atividades?idRecurso=${encodeURIComponent(idRecurso)}`),
   kanban: () => chamar('/api/kanban'),
   kanbanForcarAtualizacao: () => chamar('/api/kanban/atualizar', { method: 'POST' }),
+  paradas: (inicio, fim) =>
+    chamar(`/api/paradas?inicio=${encodeURIComponent(inicio)}&fim=${encodeURIComponent(fim)}`),
   relatorioProducao: (inicio, fim) =>
     chamar(`/api/relatorio-producao?inicio=${encodeURIComponent(inicio)}&fim=${encodeURIComponent(fim)}`),
   andamento: () => chamar('/api/andamento'),

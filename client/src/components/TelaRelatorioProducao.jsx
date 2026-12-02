@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api.js'
+import PainelPausas from './PainelPausas.jsx'
 import { formatarNumeroBr, formatarMoedaNumero } from '../numero.js'
 import {
   intervaloDoPeriodo,
@@ -924,6 +925,8 @@ export default function TelaRelatorioProducao() {
               )}
             </>
           )}
+
+          <PainelPausas inicio={periodo.inicio} fim={periodo.fim} />
 
           <div className="lista-cabecalho">
             <div>

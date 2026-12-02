@@ -30,6 +30,7 @@ import { materiaisConhecidos, pedirMateriais, areasPorCategoria } from './materi
 import { iniciarRelatorio, obterTrabalho } from './relatorioEntregas.js'
 import { cancelamentos } from './cancelamentos.js'
 import { motivoLocalPorId, motivosDaTela, segmentosParaNomus } from './paradasLocais.js'
+import { paradas, resumirParadas } from './paradas.js'
 
 // Pedidos das entregas, das mais recentes pras mais antigas (o que a tela mostra primeiro sai antes).
 function pedidosMaisRecentesPrimeiro(lista) {
@@ -265,6 +266,15 @@ app.get(
   }),
 )
 
+/** Historico das pausas no periodo (AAAA-MM-DD): lista + total e quebra por motivo/setor/colaborador. */
+app.get(
+  '/api/paradas',
+  asyncRoute(async (req, res) => {
+    const lista = paradas.listar({ inicio: req.query.inicio, fim: req.query.fim })
+    res.json({ lista, resumo: resumirParadas(lista) })
+  }),
+)
+
 // --- Leitura dos dois codigos de barras ----------------------------------------------
 app.post(
   '/api/resolver-operacao',
@@ -471,6 +481,14 @@ app.post(
 
     // So sai do store depois que TODOS os segmentos entraram no Nomus.
     andamento.remover(registro.id)
+
+    // Historico das pausas (inclui as do app, que nao existem no Nomus). Ja gravou no Nomus: se
+    // isto falhar, so avisa — nao pode fazer o operador repetir um Finalizar que deu certo.
+    try {
+      paradas.registrar(registro)
+    } catch (erro) {
+      console.error('[paradas] nao consegui guardar o historico das pausas:', erro.message)
+    }
 
     console.log(
       `[finalizar] ${registro.nomeOrdem}/${registro.operacao} — ${enviados.length} apontamento(s) gravado(s)`,

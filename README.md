@@ -318,6 +318,7 @@ Além do `andamento.json`, ficam apenas em `dados/` (volume persistente), sem c�
 
 - `rnc.json` e a pasta `rnc-fotos/` — não conformidades (aba RNC, formulário FQ-001);
 - `eps.json` — produção de placas de EPS (aba EPS);
+- `paradas.json` — histórico das pausas (motivo, início, fim e duração), inclusive as do app;
 - `planejamento.json`, `entregas.json`, `caminhoes.json`, `motoristas.json`, `cancelamentos.json`.
 
 ## Limitações conhecidas
