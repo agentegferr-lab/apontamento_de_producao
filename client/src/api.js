@@ -63,6 +63,23 @@ async function chamar(caminho, opcoes = {}) {
   return corpo
 }
 
+// Acesso ao almoxarifado: nome do responsavel e senha, guardados so nesta aba do navegador
+// (sessionStorage). O servidor confere a senha em toda chamada /api/almox.
+const CHAVE_ALMOX = 'almox-acesso'
+export function acessoAlmox() {
+  try {
+    const a = JSON.parse(sessionStorage.getItem(CHAVE_ALMOX))
+    return a?.senha && a?.nome ? a : null
+  } catch {
+    return null
+  }
+}
+function cabecalhosAlmox() {
+  const a = acessoAlmox()
+  return a ? { 'X-Almox-Senha': a.senha, 'X-Almox-Responsavel': encodeURIComponent(a.nome) } : {}
+}
+const almox = (caminho, opcoes = {}) => chamar(caminho, { ...opcoes, headers: { ...opcoes.headers, ...cabecalhosAlmox() } })
+
 export const api = {
   cacheLocal: lerCacheLocal,
   terminal: () => chamar('/api/terminal'),
@@ -93,16 +110,26 @@ export const api = {
   },
   // Almoxarifado (ver TelaAlmoxarifado.jsx e TelaAlmoxarife.jsx)
   almox: {
-    itens: () => chamar('/api/almox/itens'),
-    criarItem: (dados) => chamar('/api/almox/itens', { method: 'POST', body: JSON.stringify(dados) }),
-    salvarItem: (id, dados) => chamar(`/api/almox/itens/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(dados) }),
-    movimentar: (dados) => chamar('/api/almox/movimentos', { method: 'POST', body: JSON.stringify(dados) }),
-    desfazer: (id, dados = {}) => chamar(`/api/almox/movimentos/${encodeURIComponent(id)}/desfazer`, { method: 'POST', body: JSON.stringify(dados) }),
-    movimentos: (itemId) => chamar(`/api/almox/movimentos${itemId ? `?itemId=${encodeURIComponent(itemId)}` : ''}`),
-    contagem: (contagens, responsavel) => chamar('/api/almox/contagem', { method: 'POST', body: JSON.stringify({ contagens, responsavel }) }),
-    alertas: () => chamar('/api/almox/alertas'),
-    previsao: (dias = 14, atualizar = false) => chamar(`/api/almox/previsao?dias=${dias}${atualizar ? '&atualizar=1' : ''}`),
-    urlEtiquetas: (ids) => `/api/almox/etiquetas.pdf?ids=${ids.map(encodeURIComponent).join(',')}`,
+    entrar: async (nome, senha) => {
+      await chamar('/api/almox/login', { method: 'POST', body: JSON.stringify({ nome, senha }) })
+      sessionStorage.setItem(CHAVE_ALMOX, JSON.stringify({ nome: nome.trim(), senha }))
+    },
+    sair: () => sessionStorage.removeItem(CHAVE_ALMOX),
+    itens: () => almox('/api/almox/itens'),
+    criarItem: (dados) => almox('/api/almox/itens', { method: 'POST', body: JSON.stringify(dados) }),
+    salvarItem: (id, dados) => almox(`/api/almox/itens/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(dados) }),
+    movimentar: (dados) => almox('/api/almox/movimentos', { method: 'POST', body: JSON.stringify(dados) }),
+    desfazer: (id, dados = {}) => almox(`/api/almox/movimentos/${encodeURIComponent(id)}/desfazer`, { method: 'POST', body: JSON.stringify(dados) }),
+    movimentos: (itemId) => almox(`/api/almox/movimentos${itemId ? `?itemId=${encodeURIComponent(itemId)}` : ''}`),
+    contagem: (contagens) => almox('/api/almox/contagem', { method: 'POST', body: JSON.stringify({ contagens }) }),
+    alertas: () => almox('/api/almox/alertas'),
+    previsao: (dias = 14, atualizar = false) => almox(`/api/almox/previsao?dias=${dias}${atualizar ? '&atualizar=1' : ''}`),
+    // PDF com a senha no cabecalho (nunca na URL): baixa e devolve um link local (blob).
+    etiquetasPdf: async (ids) => {
+      const r = await fetch(`/api/almox/etiquetas.pdf?ids=${ids.map(encodeURIComponent).join(',')}`, { headers: cabecalhosAlmox() })
+      if (!r.ok) throw new ApiError((await r.json().catch(() => null))?.mensagem ?? `Erro ${r.status}`, { status: r.status })
+      return URL.createObjectURL(await r.blob())
+    },
   },
   // Nao conformidade (ver TelaRnc.jsx)
   rnc: {

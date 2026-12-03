@@ -99,12 +99,6 @@ export default function App() {
     setPedindoSenha(true)
   }
 
-  function pedirSenhaParaAlmox() {
-    setOrigemSenha('almox')
-    setSenhaErrada(false)
-    setPedindoSenha(true)
-  }
-
   function pedirSenhaParaRnc() {
     setOrigemSenha('rnc')
     setSenhaErrada(false)
@@ -258,7 +252,7 @@ export default function App() {
       {tela === 'entregas' && <TelaEntregas adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaEntregas} />}
       {tela === 'eps' && <TelaEps adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaEps} />}
       {tela === 'rnc' && <TelaRnc adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaRnc} />}
-      {tela === 'almox' && <TelaAlmoxarifado adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaAlmox} />}
+      {tela === 'almox' && <TelaAlmoxarifado />}
       {tela === 'relatorio-producao' && <TelaRelatorioProducao />}
 
       {pedindoSenha && (
@@ -267,9 +261,7 @@ export default function App() {
           mensagem={
             origemSenha === 'entregas'
               ? 'Digite a senha para abrir o Cadastro de caminhões e motoristas.'
-              : origemSenha === 'almox'
-                ? 'Digite a senha de administrador para abrir a área do almoxarife.'
-                : origemSenha === 'rnc'
+              : origemSenha === 'rnc'
                 ? 'Digite a senha de administrador para acompanhar e tratar as não conformidades.'
                 : origemSenha === 'eps'
                 ? 'Digite a senha de administrador para cancelar um lançamento de EPS.'

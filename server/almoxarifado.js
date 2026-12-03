@@ -7,6 +7,8 @@ import { AppError } from './erros.js'
 /**
  * Almoxarifado: cadastro de itens e MOVIMENTOS de estoque (entrada, retirada, devolucao,
  * ajuste de contagem, perda). So nosso, nunca vai pro Nomus (o estoque de la nao e usado).
+ * Quem opera e o responsavel pelo almoxarifado (senha propria, ver server/index.js); na saida
+ * e na devolucao ele bipa o cracha de quem recebeu ou devolveu o material.
  *
  * O saldo nunca e gravado a parte: e sempre a soma dos movimentos. Nenhum movimento e apagado:
  * um erro se corrige com um ESTORNO, que fica no historico junto do original.
@@ -275,7 +277,7 @@ export const almoxarifado = {
    * sem entrada): grava e marca `semSaldo` pro almoxarife ver. Retirada 5x acima do normal pede
    * confirmacao (409 CONSUMO_ACIMA_DO_NORMAL) — protege contra 5000 digitado no lugar de 500.
    */
-  movimentar({ tipo, itemId, quantidade, colaborador = null, ordem = null, fornecedor, nf, motivo, observacao, confirmarExcesso = false, origem = null }, agora = new Date()) {
+  movimentar({ tipo, itemId, quantidade, colaborador = null, ordem = null, fornecedor, nf, motivo, observacao, confirmarExcesso = false, origem = null, registradoPor = null }, agora = new Date()) {
     if (!TIPOS[tipo] || tipo === 'ESTORNO' || tipo === 'AJUSTE') throw new AppError('Tipo de movimento inválido.', 400)
     const item = buscarItem(itemId)
     if (!item.ativo) throw new AppError(`${item.nome} está inativo.`, 409)
@@ -310,6 +312,9 @@ export const almoxarifado = {
       motivo: texto(motivo) || null,
       observacao: texto(observacao, 500) || null,
       origem,
+      // Quem registrou no sistema (o responsavel pelo almoxarifado). `colaborador` e quem
+      // recebeu ou devolveu o material.
+      registradoPor: texto(registradoPor, 120) || null,
       em: agora.toISOString(),
     }
     movimentos.push(movimento)
@@ -318,7 +323,7 @@ export const almoxarifado = {
   },
 
   /** Desfaz um movimento recente (ate 10 min): grava um ESTORNO, nada e apagado. */
-  desfazer(id, { por = null, admin = false } = {}, agora = new Date()) {
+  desfazer(id, { por = null, admin = false, registradoPor = null } = {}, agora = new Date()) {
     const original = movimentos.find((m) => m.id === id)
     if (!original) throw new AppError('Movimento não encontrado.', 404)
     if (original.tipo === 'ESTORNO') throw new AppError('Um estorno não pode ser desfeito.', 409)
@@ -336,6 +341,7 @@ export const almoxarifado = {
       saldoApos: arred(saldoAntes - original.delta),
       estorna: original.id,
       colaborador: por,
+      registradoPor: texto(registradoPor, 120) || null,
       origem: original.origem,
       em: agora.toISOString(),
     }
@@ -346,7 +352,7 @@ export const almoxarifado = {
   },
 
   /** Contagem (inventario e saldo inicial): grava AJUSTE so onde a contagem difere do saldo. */
-  contagem(contagens, { responsavel = null } = {}, agora = new Date()) {
+  contagem(contagens, { responsavel = null, registradoPor = null } = {}, agora = new Date()) {
     if (!Array.isArray(contagens) || contagens.length === 0) throw new AppError('Nenhum item contado.', 400)
     const ajustes = []
     for (const { itemId, contado } of contagens) {
@@ -367,6 +373,7 @@ export const almoxarifado = {
         saldoApos: arred(n),
         saldoAntes: saldo,
         colaborador: responsavel,
+        registradoPor: texto(registradoPor, 120) || null,
         motivo: 'Contagem',
         em: agora.toISOString(),
       }

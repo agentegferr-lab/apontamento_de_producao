@@ -6,6 +6,7 @@ import { nomus, NomusError, ultimaAtualizacao, forcarAtualizacao } from './nomus
 import { resolverOperacao, ResolucaoError } from './resolver.js'
 import { andamento, PRODUZINDO, PAUSADO } from './andamento.js'
 import PDFDocument from 'pdfkit'
+import crypto from 'node:crypto'
 import { montarKanban } from './kanban.js'
 import { montarRelatorioProducao } from './relatorioProducao.js'
 import { somarLancamentosManuais } from './lancamentosManuais.js'
@@ -1016,8 +1017,48 @@ app.delete(
 )
 
 // --- Almoxarifado -------------------------------------------------------------------------
-// Estoque proprio do app (ver server/almoxarifado.js). Retirada e devolucao sao do operador,
-// com cracha; entrada, cadastro, contagem e perda sao do almoxarife (senha de admin na tela).
+// Estoque proprio do app (ver server/almoxarifado.js), operado so pelo responsavel. A senha
+// e conferida AQUI no servidor (nao so na tela): sem ela, nenhuma rota /api/almox responde.
+// Defina ALMOX_SENHA no ambiente; sem ela vale a senha padrao abaixo (troque no deploy).
+const SENHA_ALMOX_PADRAO = 'Almox@gferro'
+const SENHA_ALMOX = process.env.ALMOX_SENHA?.trim() || SENHA_ALMOX_PADRAO
+if (SENHA_ALMOX === SENHA_ALMOX_PADRAO) console.warn('[almoxarifado] ALMOX_SENHA nao definida: usando a senha padrao. Defina no ambiente do servidor.')
+
+function senhaAlmoxConfere(tentativa) {
+  const a = crypto.createHash('sha256').update(String(tentativa ?? '')).digest()
+  const b = crypto.createHash('sha256').update(SENHA_ALMOX).digest()
+  return crypto.timingSafeEqual(a, b)
+}
+
+// Freio contra tentativa e erro: depois de 5 senhas erradas seguidas, espera 1 minuto.
+let errosSenhaAlmox = { quantos: 0, ate: 0 }
+
+app.post(
+  '/api/almox/login',
+  asyncRoute(async (req, res) => {
+    if (Date.now() < errosSenhaAlmox.ate) throw new AppError('Muitas tentativas. Espere 1 minuto e tente de novo.', 429, 'ALMOX_BLOQUEADO')
+    if (!senhaAlmoxConfere(req.body?.senha)) {
+      errosSenhaAlmox.quantos += 1
+      if (errosSenhaAlmox.quantos >= 5) errosSenhaAlmox = { quantos: 0, ate: Date.now() + 60_000 }
+      throw new AppError('Senha do almoxarifado incorreta.', 401, 'ALMOX_SENHA_ERRADA')
+    }
+    errosSenhaAlmox = { quantos: 0, ate: 0 }
+    if (!String(req.body?.nome ?? '').trim()) throw new AppError('Informe seu nome.', 400)
+    res.status(204).end()
+  }),
+)
+
+app.use('/api/almox', (req, _res, next) => {
+  if (!senhaAlmoxConfere(req.get('X-Almox-Senha'))) {
+    return next(new AppError('Acesso restrito ao responsável pelo almoxarifado.', 401, 'ALMOX_SEM_ACESSO'))
+  }
+  try {
+    req.almoxResponsavel = decodeURIComponent(req.get('X-Almox-Responsavel') ?? '').trim().slice(0, 120) || null
+  } catch {
+    req.almoxResponsavel = null
+  }
+  next()
+})
 
 app.get(
   '/api/almox/itens',
@@ -1057,7 +1098,7 @@ app.post(
     const colaborador = await quemMovimenta(corpo, doOperador)
     const codigoOrdem = String(corpo.codigoOrdem ?? '').trim()
     const ordem = codigoOrdem ? await dadosDaOrdemParaRnc(codigoOrdem) : null
-    res.status(201).json(almoxarifado.movimentar({ ...corpo, colaborador, ordem, confirmarExcesso: corpo.confirmarExcesso === true }))
+    res.status(201).json(almoxarifado.movimentar({ ...corpo, colaborador, ordem, confirmarExcesso: corpo.confirmarExcesso === true, registradoPor: req.almoxResponsavel }))
   }),
 )
 
@@ -1066,7 +1107,7 @@ app.post(
   asyncRoute(async (req, res) => {
     const { admin } = req.body ?? {}
     const por = await quemMovimenta(req.body ?? {}, false).catch(() => null)
-    res.json(almoxarifado.desfazer(req.params.id, { por, admin: admin === true }))
+    res.json(almoxarifado.desfazer(req.params.id, { por, admin: admin === true, registradoPor: req.almoxResponsavel }))
   }),
 )
 
@@ -1083,7 +1124,7 @@ app.post(
   asyncRoute(async (req, res) => {
     const { contagens } = req.body ?? {}
     const responsavel = await quemMovimenta(req.body ?? {}, false)
-    res.status(201).json(almoxarifado.contagem(contagens, { responsavel }))
+    res.status(201).json(almoxarifado.contagem(contagens, { responsavel, registradoPor: req.almoxResponsavel }))
   }),
 )
 

@@ -223,7 +223,7 @@ function AbaAlertas({ onIrParaEntrada }) {
 function AbaEntrada({ itens, inicial, onMudou }) {
   const [tipo, setTipo] = useState('ENTRADA')
   const [item, setItem] = useState(inicial ?? null)
-  const [f, setF] = useState({ quantidade: '', fornecedor: '', nf: '', motivo: '', responsavel: '' })
+  const [f, setF] = useState({ quantidade: '', fornecedor: '', nf: '', motivo: '' })
   const [aviso, setAviso] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const mudar = (k) => (e) => setF((a) => ({ ...a, [k]: e.target.value }))
@@ -264,10 +264,6 @@ function AbaEntrada({ itens, inicial, onMudou }) {
           <span>Quantidade{item ? ` (${item.unidade})` : ''}</span>
           <input className="modal__campo" value={f.quantidade} onChange={mudar('quantidade')} inputMode="decimal" required />
         </label>
-        <label className="rnc__campo">
-          <span>Responsável</span>
-          <input className="modal__campo" value={f.responsavel} onChange={mudar('responsavel')} placeholder="Seu nome" />
-        </label>
         {tipo === 'ENTRADA' ? (
           <>
             <label className="rnc__campo">
@@ -297,7 +293,6 @@ function AbaEntrada({ itens, inicial, onMudou }) {
 function AbaContagem({ itens, categorias, onMudou }) {
   const [categoria, setCategoria] = useState(categorias[0] ?? '')
   const [contado, setContado] = useState({})
-  const [responsavel, setResponsavel] = useState('')
   const [resultado, setResultado] = useState(null)
   const [aviso, setAviso] = useState(null)
   const [ocupado, setOcupado] = useState(false)
@@ -309,7 +304,7 @@ function AbaContagem({ itens, categorias, onMudou }) {
     setOcupado(true)
     setAviso(null)
     try {
-      const ajustes = await api.almox.contagem(preenchidos.map(([itemId, v]) => ({ itemId, contado: v })), responsavel)
+      const ajustes = await api.almox.contagem(preenchidos.map(([itemId, v]) => ({ itemId, contado: v })))
       setResultado({ contados: preenchidos.length, ajustes })
       setContado({})
       onMudou()
@@ -365,7 +360,6 @@ function AbaContagem({ itens, categorias, onMudou }) {
       </div>
       <div className="rnc__barra">
         {aviso && <p className={`aviso aviso--${aviso.tipo}`}>{aviso.texto}</p>}
-        <input className="modal__campo" value={responsavel} onChange={(e) => setResponsavel(e.target.value)} placeholder="Quem contou" aria-label="Quem contou" />
         <button type="button" className="botao botao--iniciar eps__botao-topo" onClick={fechar} disabled={ocupado}>
           Fechar contagem ({preenchidos.length})
         </button>
@@ -601,7 +595,10 @@ function AbaMovimentos({ itens, onMudou }) {
                     {formatarQtd(m.delta)}
                   </td>
                   <td className="col-numerica">{formatarQtd(m.saldoApos)}</td>
-                  <td>{m.colaborador?.nome ?? '—'}</td>
+                  <td>
+                    {m.colaborador?.nome ?? '—'}
+                    {m.registradoPor && m.registradoPor !== m.colaborador?.nome && <small className="rnc__sub">lançado por {m.registradoPor}</small>}
+                  </td>
                   <td>
                     <small>{[m.ordem?.nomeOrdem, m.fornecedor, m.nf && `NF ${m.nf}`, m.motivo, m.observacao, m.estornadoPor && 'desfeito'].filter(Boolean).join(' · ')}</small>
                   </td>
@@ -625,6 +622,25 @@ function AbaMovimentos({ itens, onMudou }) {
 function AbaEtiquetas({ itens, categorias }) {
   const [categoria, setCategoria] = useState('')
   const [marcados, setMarcados] = useState(() => new Set())
+  const [erro, setErro] = useState(null)
+  const [gerando, setGerando] = useState(false)
+
+  // A janela abre ja no clique (senao o navegador bloqueia) e recebe o PDF quando ficar pronto.
+  async function gerar() {
+    const janela = window.open('', '_blank')
+    setGerando(true)
+    setErro(null)
+    try {
+      const url = await api.almox.etiquetasPdf([...marcados])
+      if (janela) janela.location.href = url
+      else window.location.href = url
+    } catch (e) {
+      janela?.close()
+      setErro(e.message)
+    } finally {
+      setGerando(false)
+    }
+  }
   const visiveis = itens.filter((i) => !categoria || i.categoria === categoria)
   const alternar = (id) =>
     setMarcados((s) => {
@@ -658,16 +674,11 @@ function AbaEtiquetas({ itens, categorias }) {
         >
           {todosVisiveis ? 'Desmarcar estes' : 'Marcar todos estes'}
         </button>
-        <a
-          className={`botao botao--iniciar eps__botao-topo ${marcados.size === 0 ? 'almox__desabilitado' : ''}`}
-          href={marcados.size ? api.almox.urlEtiquetas([...marcados]) : undefined}
-          target="_blank"
-          rel="noreferrer"
-          aria-disabled={marcados.size === 0}
-        >
-          Gerar PDF ({marcados.size})
-        </a>
+        <button type="button" className="botao botao--iniciar eps__botao-topo" onClick={gerar} disabled={marcados.size === 0 || gerando}>
+          {gerando ? 'Gerando...' : `Gerar PDF (${marcados.size})`}
+        </button>
       </div>
+      {erro && <p className="aviso aviso--erro">{erro}</p>}
       <ul className="almox__marcar">
         {visiveis.map((i) => (
           <li key={i.id}>
@@ -700,7 +711,7 @@ export default function TelaAlmoxarife({ dados, onMudou, onVoltar }) {
         </div>
         <div className="entregas__acoes-topo">
           <button type="button" className="botao botao--neutro eps__botao-topo" onClick={onVoltar}>
-            ← Voltar ao chão de fábrica
+            ← Voltar às saídas e devoluções
           </button>
         </div>
       </div>

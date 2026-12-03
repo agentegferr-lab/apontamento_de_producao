@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../api.js'
+import { acessoAlmox, api } from '../api.js'
 import { comUnidade, filtrarItens, itemPeloCodigo, numeroDigitado, ROTULO_SITUACAO, somarQuantidade } from '../almoxCampos.js'
 import ModalConfirmar from './ModalConfirmar.jsx'
 import TelaAlmoxarife from './TelaAlmoxarife.jsx'
@@ -15,12 +15,13 @@ const ICONE = {
   devolver: 'M12 20V8M7 13l5-5 5 5M5 4h14',
   consultar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM16.5 16.5L21 21',
   almox: 'M3 9l9-5 9 5v10H3zM9 19v-6h6v6',
+  cadeado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3',
   ok: 'M5 12.5l4.5 4.5L19 7',
   voltar: 'M15 6l-6 6 6 6',
 }
 
 const ACOES = {
-  RETIRADA: { titulo: 'RETIRAR MATERIAL', botao: 'CONFIRMAR RETIRADA', feito: 'RETIRADA REGISTRADA', classe: 'botao--pausar', icone: 'retirar' },
+  RETIRADA: { titulo: 'SAÍDA DE MATERIAL', botao: 'CONFIRMAR SAÍDA', feito: 'SAÍDA REGISTRADA', classe: 'botao--pausar', icone: 'retirar' },
   DEVOLUCAO: { titulo: 'DEVOLVER MATERIAL', botao: 'CONFIRMAR DEVOLUÇÃO', feito: 'DEVOLUÇÃO REGISTRADA', classe: 'botao--iniciar', icone: 'devolver' },
   CONSULTA: { titulo: 'CONSULTAR ESTOQUE', icone: 'consultar' },
 }
@@ -92,12 +93,66 @@ function EscolherItem({ itens, categorias, onEscolher, somenteConsulta }) {
   )
 }
 
+/** Entrada do responsavel: nome (vai em cada movimento) e a senha propria do almoxarifado. */
+function EntrarAlmox({ onEntrou }) {
+  const [nome, setNome] = useState('')
+  const [senha, setSenha] = useState('')
+  const [erro, setErro] = useState(null)
+  const [ocupado, setOcupado] = useState(false)
+
+  async function entrar(e) {
+    e.preventDefault()
+    if (!nome.trim()) return setErro('Informe seu nome.')
+    setOcupado(true)
+    setErro(null)
+    try {
+      await api.almox.entrar(nome, senha)
+      onEntrou()
+    } catch (err) {
+      setErro(err.message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <main className="leitura almox">
+      <h1 className="leitura__titulo">ALMOXARIFADO</h1>
+      <p className="leitura__subtitulo">Acesso só do responsável pelo almoxarifado.</p>
+      <form className="entregas__painel eps__form almox__login" onSubmit={entrar}>
+        <span className="leitura__icone almox__login-icone">
+          <Icone d={ICONE.cadeado} />
+        </span>
+        <label className="rnc__campo">
+          <span>Seu nome</span>
+          <input className="modal__campo" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" autoFocus />
+        </label>
+        <label className="rnc__campo">
+          <span>Senha do almoxarifado</span>
+          <input className="modal__campo" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
+        </label>
+        {erro && <p className="aviso aviso--erro">{erro}</p>}
+        <button type="submit" className="botao botao--iniciar" disabled={ocupado}>
+          {ocupado ? 'Entrando...' : 'ENTRAR'}
+        </button>
+      </form>
+    </main>
+  )
+}
+
 /**
- * Almoxarifado, tela do chao de fabrica: cracha, depois Retirar / Devolver / Consultar.
- * Retirar e devolver: item (etiqueta ou busca), quantidade e, na retirada, a OS (opcional).
- * A area do almoxarife (entrada, contagem, cadastro, alertas) fica atras da senha de admin.
+ * Almoxarifado, operado so pelo responsavel (senha propria, conferida no servidor). Na saida e
+ * na devolucao ele bipa o cracha de quem recebe ou devolve, escolhe o item (etiqueta ou busca),
+ * a quantidade e, na saida, a OS (opcional). A area do almoxarife (alertas, entrada, contagem,
+ * cadastro) fica no botao de baixo.
  */
-export default function TelaAlmoxarifado({ adminLiberado = false, onPedirSenha }) {
+export default function TelaAlmoxarifado() {
+  const [acesso, setAcesso] = useState(() => acessoAlmox())
+  if (!acesso) return <EntrarAlmox onEntrou={() => setAcesso(acessoAlmox())} />
+  return <Almoxarifado responsavel={acesso.nome} onSair={() => (api.almox.sair(), setAcesso(null))} />
+}
+
+function Almoxarifado({ responsavel, onSair }) {
   const [dados, setDados] = useState({ categorias: [], itens: [] })
   const [alertas, setAlertas] = useState(null)
   const [matricula, setMatricula] = useState('')
@@ -110,38 +165,33 @@ export default function TelaAlmoxarifado({ adminLiberado = false, onPedirSenha }
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState(null)
   const [areaAlmoxarife, setAreaAlmoxarife] = useState(false)
-  const [querArea, setQuerArea] = useState(false)
   const refQtd = useRef(null)
 
+  // Senha trocada no servidor (ou sessao invalida): volta pra tela de entrada.
+  const tratarErro = useCallback(
+    (e) => {
+      if (e.status === 401) onSair()
+      else setAviso({ tipo: 'erro', texto: e.message })
+    },
+    [onSair],
+  )
+
   const carregar = useCallback(() => {
-    api.almox.itens().then(setDados).catch((e) => setAviso({ tipo: 'erro', texto: e.message }))
+    api.almox.itens().then(setDados).catch(tratarErro)
     api.almox.alertas().then(setAlertas).catch(() => {})
-  }, [])
+  }, [tratarErro])
 
   useEffect(() => {
     carregar()
   }, [carregar])
 
   useEffect(() => {
-    if (querArea && adminLiberado) {
-      setQuerArea(false)
-      setAreaAlmoxarife(true)
-    }
-  }, [querArea, adminLiberado])
-
-  useEffect(() => {
     if (item) refQtd.current?.focus()
   }, [item])
 
-  function abrirArea() {
-    if (adminLiberado) return setAreaAlmoxarife(true)
-    setQuerArea(true)
-    onPedirSenha?.()
-  }
-
   function comecar(novaAcao) {
     if (novaAcao !== 'CONSULTA' && !matricula.trim()) {
-      setAviso({ tipo: 'erro', texto: 'Bipe o crachá antes de retirar ou devolver.' })
+      setAviso({ tipo: 'erro', texto: 'Bipe o crachá de quem vai receber ou devolver o material.' })
       return
     }
     setAviso(null)
@@ -153,6 +203,7 @@ export default function TelaAlmoxarifado({ adminLiberado = false, onPedirSenha }
   }
 
   function inicio() {
+    setMatricula('') // proxima pessoa no balcao
     setAcao(null)
     setItem(null)
     setFeito(null)
@@ -179,7 +230,7 @@ export default function TelaAlmoxarifado({ adminLiberado = false, onPedirSenha }
       carregar()
     } catch (e) {
       if (e.codigo === 'CONSUMO_ACIMA_DO_NORMAL') setExcesso(e.message)
-      else setAviso({ tipo: 'erro', texto: e.message })
+      else tratarErro(e)
     } finally {
       setOcupado(false)
     }
@@ -194,7 +245,7 @@ export default function TelaAlmoxarifado({ adminLiberado = false, onPedirSenha }
       setAviso({ tipo: 'ok', texto: 'Desfeito. O saldo voltou ao que era.' })
       carregar()
     } catch (e) {
-      setAviso({ tipo: 'erro', texto: e.message })
+      tratarErro(e)
     } finally {
       setOcupado(false)
     }
@@ -208,18 +259,24 @@ export default function TelaAlmoxarifado({ adminLiberado = false, onPedirSenha }
   return (
     <main className="leitura almox">
       <h1 className="leitura__titulo">{config ? config.titulo : 'ALMOXARIFADO'}</h1>
+      <p className="almox__responsavel">
+        Responsável: <strong>{responsavel}</strong>
+        <button type="button" className="almox__link" onClick={onSair}>
+          sair
+        </button>
+      </p>
 
       {!acao && (
         <>
-          <p className="leitura__subtitulo">Bipe o crachá e escolha o que vai fazer.</p>
+          <p className="leitura__subtitulo">Bipe o crachá de quem vai receber ou devolver o material e escolha a operação.</p>
           <div className="leitura__linha">
             <div className="leitura__rotulo">
               <span className="leitura__icone">
                 <Icone d={ICONE.cracha} />
               </span>
               <span>
-                <strong>MATRÍCULA DO COLABORADOR</strong>
-                <small>Bipe o crachá</small>
+                <strong>CRACHÁ DE QUEM RECEBE OU DEVOLVE</strong>
+                <small>Para consultar não precisa</small>
               </span>
             </div>
             <div className="leitura__campo">
@@ -230,17 +287,17 @@ export default function TelaAlmoxarifado({ adminLiberado = false, onPedirSenha }
             {['RETIRADA', 'DEVOLUCAO', 'CONSULTA'].map((a) => (
               <button key={a} type="button" className={`botao almox__acao ${ACOES[a].classe ?? 'almox__acao--escura'}`} onClick={() => comecar(a)}>
                 <Icone d={ICONE[ACOES[a].icone]} />
-                {a === 'RETIRADA' ? 'RETIRAR' : a === 'DEVOLUCAO' ? 'DEVOLVER' : 'CONSULTAR'}
-                <small>{a === 'RETIRADA' ? 'pegar material' : a === 'DEVOLUCAO' ? 'o que sobrou' : 'tem? onde fica?'}</small>
+                {a === 'RETIRADA' ? 'SAÍDA' : a === 'DEVOLUCAO' ? 'DEVOLUÇÃO' : 'CONSULTAR'}
+                <small>{a === 'RETIRADA' ? 'entregar material' : a === 'DEVOLUCAO' ? 'o que voltou' : 'tem? onde fica?'}</small>
               </button>
             ))}
           </div>
           {repor > 0 && (
             <p className="aviso almox__aviso-repor">
-              {repor} {repor === 1 ? 'item precisa' : 'itens precisam'} de reposição. O almoxarife vê a lista na área dele.
+              {repor} {repor === 1 ? 'item precisa' : 'itens precisam'} de reposição. Veja a lista de compras na área do almoxarife.
             </p>
           )}
-          <button type="button" className="botao botao--neutro eps__ver-relatorio almox__area" onClick={abrirArea}>
+          <button type="button" className="botao botao--neutro eps__ver-relatorio almox__area" onClick={() => setAreaAlmoxarife(true)}>
             <Icone d={ICONE.almox} />
             ÁREA DO ALMOXARIFE
           </button>
@@ -343,14 +400,14 @@ export default function TelaAlmoxarifado({ adminLiberado = false, onPedirSenha }
           </p>
           <p className={`aviso ${feito.item.situacao === 'OK' ? 'aviso--ok' : 'almox__aviso-repor'}`}>
             {feito.movimento.semSaldo
-              ? `O sistema não tinha esse saldo. Ficou ${comUnidade(feito.item.saldo, feito.item.unidade)}: o almoxarife foi avisado para conferir.`
+              ? `O sistema não tinha esse saldo. Ficou ${comUnidade(feito.item.saldo, feito.item.unidade)}: confira se faltou dar entrada.`
               : feito.item.situacao === 'OK'
                 ? `Ficaram ${comUnidade(feito.item.saldo, feito.item.unidade)}.`
-                : `Ficaram ${comUnidade(feito.item.saldo, feito.item.unidade)}. Está ${feito.item.situacao === 'ZERADO' ? 'zerado' : 'abaixo do mínimo'}: o almoxarife foi avisado.`}
+                : `Ficaram ${comUnidade(feito.item.saldo, feito.item.unidade)}. Está ${feito.item.situacao === 'ZERADO' ? 'zerado' : 'abaixo do mínimo'}: entrou na lista de compras.`}
           </p>
           <div className="almox__feito-botoes">
             <button type="button" className="botao almox__acao--escura" onClick={() => comecar(acao)}>
-              {acao === 'RETIRADA' ? 'RETIRAR OUTRO ITEM' : 'DEVOLVER OUTRO ITEM'}
+              {acao === 'RETIRADA' ? 'OUTRO ITEM PARA A MESMA PESSOA' : 'DEVOLVER OUTRO ITEM'}
             </button>
             <button type="button" className="botao botao--neutro eps__ver-relatorio" onClick={desfazer} disabled={ocupado}>
               DESFAZER (errei)

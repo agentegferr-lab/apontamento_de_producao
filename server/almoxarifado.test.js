@@ -150,3 +150,14 @@ test('saldosPorItem soma os deltas por item', () => {
 })
 
 test.after(() => fs.rmSync(pasta, { recursive: true, force: true }))
+
+test('registra quem lancou (responsavel) separado de quem recebeu o material', () => {
+  const fix = item('FIX-006')
+  const { movimento } = almoxarifado.movimentar({ tipo: 'RETIRADA', itemId: fix.id, quantidade: 3, colaborador: ana, registradoPor: '  Carlos Almox  ' })
+  assert.equal(movimento.colaborador.nome, 'Ana Teste')
+  assert.equal(movimento.registradoPor, 'Carlos Almox')
+  assert.equal(almoxarifado.desfazer(movimento.id, { registradoPor: 'Carlos Almox' }).estorno.registradoPor, 'Carlos Almox')
+  const [ajuste] = almoxarifado.contagem([{ itemId: fix.id, contado: 5 }], { registradoPor: 'Carlos Almox' })
+  assert.ok(ajuste)
+  assert.equal(almoxarifado.listarMovimentos({ itemId: fix.id })[0].registradoPor, 'Carlos Almox')
+})

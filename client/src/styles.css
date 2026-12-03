@@ -3836,6 +3836,22 @@ a.botao {
   align-self: center;
   margin-top: 22px;
 }
+.almox__responsavel {
+  margin: -4px 0 14px;
+  font-size: 14px;
+  color: var(--tinta-fraca);
+}
+.almox__responsavel .almox__link {
+  margin-left: 10px;
+}
+.almox__login {
+  align-self: center;
+  width: min(420px, 100%);
+  text-align: left;
+}
+.almox__login-icone {
+  justify-self: center;
+}
 .almox__aviso-repor {
   background: var(--ambar-claro);
   color: var(--ambar);
