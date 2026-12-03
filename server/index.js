@@ -21,7 +21,9 @@ import { materiaisParaItens } from './materiais.js'
 import { sugerirPlanejamento } from './ia.js'
 import { AppError, asyncRoute } from './erros.js'
 import { caminhoes } from './caminhoes.js'
-import { eps, resumirEps } from './eps.js'
+import { eps, resumirEps, tipoPorId } from './eps.js'
+import { almoxarifado } from './almoxarifado.js'
+import { gerarPdfEtiquetas } from './almoxarifadoPdf.js'
 import * as formularioRnc from './rnc.js'
 import { gerarPdfRnc } from './rncPdf.js'
 import { motoristas } from './motoristas.js'
@@ -988,6 +990,13 @@ app.post(
       confirmarExcesso: confirmarExcesso === true,
       colaborador: { id: funcionario.id, nome: funcionario.nome, matricula: funcionario.matricula },
     })
+    // Estoque: baixa os blocos e da entrada nas placas. O lancamento de EPS ja valeu: se isto
+    // falhar, so avisa no log (o almoxarife ajusta pela contagem).
+    try {
+      almoxarifado.registrarProducaoEps({ ...registro, comprimentoM: tipoPorId(registro.tipo)?.comprimentoM })
+    } catch (erro) {
+      console.error('[almoxarifado] producao de EPS nao foi para o estoque:', erro.message)
+    }
     res.status(201).json(registro)
   }),
 )
@@ -997,7 +1006,170 @@ app.delete(
   asyncRoute(async (req, res) => {
     const por = await quemCancelou(req.query.matricula)
     eps.cancelar(req.params.id, { por: por.nome ?? por.matricula })
+    try {
+      almoxarifado.estornarOrigem(`eps:${req.params.id}`, { por })
+    } catch (erro) {
+      console.error('[almoxarifado] nao estornei o EPS cancelado:', erro.message)
+    }
     res.status(204).end()
+  }),
+)
+
+// --- Almoxarifado -------------------------------------------------------------------------
+// Estoque proprio do app (ver server/almoxarifado.js). Retirada e devolucao sao do operador,
+// com cracha; entrada, cadastro, contagem e perda sao do almoxarife (senha de admin na tela).
+
+app.get(
+  '/api/almox/itens',
+  asyncRoute(async (req, res) => res.json({ categorias: almoxarifado.categorias(), itens: almoxarifado.listarItens({ todos: req.query.todos === '1' }) })),
+)
+
+app.get(
+  '/api/almox/item/:codigo',
+  asyncRoute(async (req, res) => res.json(almoxarifado.porCodigo(req.params.codigo))),
+)
+
+app.post(
+  '/api/almox/itens',
+  asyncRoute(async (req, res) => res.status(201).json(almoxarifado.criarItem(req.body ?? {}))),
+)
+
+app.put(
+  '/api/almox/itens/:id',
+  asyncRoute(async (req, res) => res.json(almoxarifado.atualizarItem(req.params.id, req.body ?? {}))),
+)
+
+/** Quem fez o movimento: o cracha (operador) ou o nome digitado pelo almoxarife. */
+async function quemMovimenta({ matricula, responsavel }, exigeCracha) {
+  if (exigeCracha || String(matricula ?? '').trim()) {
+    const f = await resolverFuncionarioPorMatricula(matricula)
+    return { id: f.id, nome: f.nome, matricula: f.matricula }
+  }
+  const nome = String(responsavel ?? '').trim().slice(0, 120)
+  return nome ? { id: null, nome, matricula: null } : null
+}
+
+app.post(
+  '/api/almox/movimentos',
+  asyncRoute(async (req, res) => {
+    const corpo = req.body ?? {}
+    const doOperador = corpo.tipo === 'RETIRADA' || corpo.tipo === 'DEVOLUCAO'
+    const colaborador = await quemMovimenta(corpo, doOperador)
+    const codigoOrdem = String(corpo.codigoOrdem ?? '').trim()
+    const ordem = codigoOrdem ? await dadosDaOrdemParaRnc(codigoOrdem) : null
+    res.status(201).json(almoxarifado.movimentar({ ...corpo, colaborador, ordem, confirmarExcesso: corpo.confirmarExcesso === true }))
+  }),
+)
+
+app.post(
+  '/api/almox/movimentos/:id/desfazer',
+  asyncRoute(async (req, res) => {
+    const { admin } = req.body ?? {}
+    const por = await quemMovimenta(req.body ?? {}, false).catch(() => null)
+    res.json(almoxarifado.desfazer(req.params.id, { por, admin: admin === true }))
+  }),
+)
+
+app.get(
+  '/api/almox/movimentos',
+  asyncRoute(async (req, res) => {
+    const { itemId, inicio, fim } = req.query
+    res.json(almoxarifado.listarMovimentos({ itemId, inicio, fim }))
+  }),
+)
+
+app.post(
+  '/api/almox/contagem',
+  asyncRoute(async (req, res) => {
+    const { contagens } = req.body ?? {}
+    const responsavel = await quemMovimenta(req.body ?? {}, false)
+    res.status(201).json(almoxarifado.contagem(contagens, { responsavel }))
+  }),
+)
+
+app.get(
+  '/api/almox/alertas',
+  asyncRoute(async (_req, res) => res.json(almoxarifado.alertas())),
+)
+
+/**
+ * Previsao pela programacao: o material das OS agendadas no Planejamento (lista de materiais do
+ * Nomus, ja escalada pela quantidade de cada OS) contra o saldo. Mostra o dia em que cada item
+ * acaba se nada chegar. So entra item com codigo do Nomus; unidade diferente da do Nomus
+ * (ex.: bobina x m²) precisa da conversao no cadastro. Guardado por 10 min (consulta o Nomus).
+ */
+let previsaoEmCache = null
+async function calcularPrevisao(dias) {
+  const p2 = (n) => String(n).padStart(2, '0')
+  const chave = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+  const hoje = new Date()
+  const ate = new Date(hoje.getTime() + dias * 86_400_000)
+  const agendados = planejamento.listar().filter((i) => i.data >= chave(hoje) && i.data <= chave(ate))
+  const comMateriais = await materiaisParaItens(agendados)
+
+  const itens = almoxarifado.listarItens().filter((i) => i.codigoNomus)
+  const porNomus = new Map(itens.map((i) => [String(i.codigoNomus).trim().toUpperCase(), i]))
+  const necessidade = new Map()
+  const semConversao = new Map()
+  for (const ag of comMateriais) {
+    for (const m of ag.materiais ?? []) {
+      const item = porNomus.get(String(m.codigo ?? '').trim().toUpperCase())
+      if (!item || !(m.quantidade > 0)) continue
+      const mesmaUnidade = /^(UN|UNID|UNIDADE)$/i.test(String(m.unidadeMedida ?? '').trim())
+      const conversao = item.conversaoNomus ?? (mesmaUnidade ? 1 : null)
+      if (!conversao) {
+        semConversao.set(item.id, { codigo: item.codigo, nome: item.nome, unidade: item.unidade, unidadeNomus: m.unidadeMedida })
+        continue
+      }
+      if (!necessidade.has(item.id)) necessidade.set(item.id, { item, total: 0, ordens: [] })
+      const n = necessidade.get(item.id)
+      const q = m.quantidade / conversao
+      n.total += q
+      n.ordens.push({ nomeOrdem: ag.nomeOrdem, pedido: ag.pedido, data: ag.data, quantidade: Math.round(q * 100) / 100 })
+    }
+  }
+  const lista = [...necessidade.values()].map(({ item, total, ordens }) => {
+    ordens.sort((a, b) => a.data.localeCompare(b.data))
+    let acumulado = 0
+    const falta = ordens.find((o) => (acumulado += o.quantidade) > item.saldo)
+    return {
+      itemId: item.id,
+      codigo: item.codigo,
+      nome: item.nome,
+      unidade: item.unidade,
+      saldo: item.saldo,
+      necessario: Math.round(total * 100) / 100,
+      faltam: Math.max(0, Math.round((total - item.saldo) * 100) / 100),
+      dataFalta: falta?.data ?? null,
+      ordens,
+    }
+  })
+  lista.sort((a, b) => (a.dataFalta ?? '9') .localeCompare(b.dataFalta ?? '9') || b.faltam - a.faltam)
+  return { dias, agendados: agendados.length, itens: lista, semConversao: [...semConversao.values()], calculadoEm: new Date().toISOString() }
+}
+
+app.get(
+  '/api/almox/previsao',
+  asyncRoute(async (req, res) => {
+    const dias = Math.min(60, Math.max(1, Number(req.query.dias) || 14))
+    const valido = previsaoEmCache && previsaoEmCache.dias === dias && Date.now() - Date.parse(previsaoEmCache.calculadoEm) < 10 * 60_000
+    if (!valido || req.query.atualizar === '1') previsaoEmCache = await calcularPrevisao(dias)
+    res.json(previsaoEmCache)
+  }),
+)
+
+app.get(
+  '/api/almox/etiquetas.pdf',
+  asyncRoute(async (req, res) => {
+    const ids = String(req.query.ids ?? '').split(',').filter(Boolean)
+    const itens = ids.length ? almoxarifado.itensPorId(ids) : almoxarifado.listarItens()
+    if (itens.length === 0) throw new AppError('Escolha ao menos um item para a etiqueta.', 400)
+    const doc = new PDFDocument({ size: 'A4', margin: 0 })
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', 'inline; filename="etiquetas-almoxarifado.pdf"')
+    doc.pipe(res)
+    gerarPdfEtiquetas(doc, itens)
+    doc.end()
   }),
 )
 

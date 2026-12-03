@@ -316,6 +316,7 @@ grava).
 
 Além do `andamento.json`, ficam apenas em `dados/` (volume persistente), sem cópia no Nomus:
 
+- `almoxarifado.json` — itens e movimentos do estoque (aba Almoxarifado); o saldo é a soma dos movimentos;
 - `rnc.json` e a pasta `rnc-fotos/` — não conformidades (aba RNC, formulário FQ-001);
 - `eps.json` — produção de placas de EPS (aba EPS);
 - `paradas.json` — histórico das pausas (motivo, início, fim e duração), inclusive as do app;

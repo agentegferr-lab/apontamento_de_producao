@@ -8,6 +8,7 @@ import TelaPlanejamento from './components/TelaPlanejamento.jsx'
 import TelaEntregas from './components/TelaEntregas.jsx'
 import TelaEps from './components/TelaEps.jsx'
 import TelaRnc from './components/TelaRnc.jsx'
+import TelaAlmoxarifado from './components/TelaAlmoxarifado.jsx'
 import TelaRelatorioProducao from './components/TelaRelatorioProducao.jsx'
 import ModalSenha from './components/ModalSenha.jsx'
 
@@ -94,6 +95,12 @@ export default function App() {
   function pedirSenhaParaEntregas() {
     setMenuAberto(false)
     setOrigemSenha('entregas')
+    setSenhaErrada(false)
+    setPedindoSenha(true)
+  }
+
+  function pedirSenhaParaAlmox() {
+    setOrigemSenha('almox')
     setSenhaErrada(false)
     setPedindoSenha(true)
   }
@@ -199,6 +206,12 @@ export default function App() {
               EPS
             </button>
             <button
+              className={`aba ${tela === 'almox' ? 'aba--ativa' : ''}`}
+              onClick={() => irPara('almox')}
+            >
+              Almoxarifado
+            </button>
+            <button
               className={`aba ${tela === 'rnc' ? 'aba--ativa' : ''}`}
               onClick={() => irPara('rnc')}
             >
@@ -245,6 +258,7 @@ export default function App() {
       {tela === 'entregas' && <TelaEntregas adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaEntregas} />}
       {tela === 'eps' && <TelaEps adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaEps} />}
       {tela === 'rnc' && <TelaRnc adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaRnc} />}
+      {tela === 'almox' && <TelaAlmoxarifado adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaAlmox} />}
       {tela === 'relatorio-producao' && <TelaRelatorioProducao />}
 
       {pedindoSenha && (
@@ -253,7 +267,9 @@ export default function App() {
           mensagem={
             origemSenha === 'entregas'
               ? 'Digite a senha para abrir o Cadastro de caminhões e motoristas.'
-              : origemSenha === 'rnc'
+              : origemSenha === 'almox'
+                ? 'Digite a senha de administrador para abrir a área do almoxarife.'
+                : origemSenha === 'rnc'
                 ? 'Digite a senha de administrador para acompanhar e tratar as não conformidades.'
                 : origemSenha === 'eps'
                 ? 'Digite a senha de administrador para cancelar um lançamento de EPS.'

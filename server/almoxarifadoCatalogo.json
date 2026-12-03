@@ -1,0 +1,687 @@
+[
+  {
+    "codigo": "BOB-001",
+    "nome": "Bobina natural",
+    "categoria": "Bobinas",
+    "unidade": "bobina",
+    "codigoNomus": "0613",
+    "unidadeNomus": "M2"
+  },
+  {
+    "codigo": "BOB-002",
+    "nome": "Bobina pré-pintada",
+    "categoria": "Bobinas",
+    "unidade": "bobina",
+    "codigoNomus": "0612",
+    "unidadeNomus": "M2"
+  },
+  {
+    "codigo": "BOB-003",
+    "nome": "Bobina forro clara",
+    "categoria": "Bobinas",
+    "unidade": "bobina",
+    "codigoNomus": null,
+    "unidadeNomus": null
+  },
+  {
+    "codigo": "BOB-004",
+    "nome": "Bobina forro escura",
+    "categoria": "Bobinas",
+    "unidade": "bobina",
+    "codigoNomus": null,
+    "unidadeNomus": null
+  },
+  {
+    "codigo": "BLO-001",
+    "nome": "Bloco de EPS 1000 × 1200 × 2000 mm",
+    "categoria": "Blocos de EPS",
+    "unidade": "bloco",
+    "codigoNomus": null,
+    "unidadeNomus": null,
+    "vinculoEps": "BLOCO"
+  },
+  {
+    "codigo": "EPS-001",
+    "nome": "EPS 30MM TR25",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "0487",
+    "unidadeNomus": "UNID",
+    "vinculoEps": "TRAPEZIO_TR25"
+  },
+  {
+    "codigo": "EPS-002",
+    "nome": "EPS 30MM TR40",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "0488",
+    "unidadeNomus": "UNID",
+    "vinculoEps": "TRAPEZIO_TR40"
+  },
+  {
+    "codigo": "EPS-003",
+    "nome": "EPS 30MM TR25 LISO RETO PARA FORRO PVC",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "0489",
+    "unidadeNomus": "UNID",
+    "vinculoEps": "FORRO_TR25"
+  },
+  {
+    "codigo": "EPS-004",
+    "nome": "EPS 30MM TR40 LISO RETO PARA FORRO CHAPA",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "0491",
+    "unidadeNomus": "UNID",
+    "vinculoEps": "FORRO_TR40"
+  },
+  {
+    "codigo": "EPS-005",
+    "nome": "EPS 60 MM TR40",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "0490",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPS-006",
+    "nome": "EPS 30MM",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "REV 00084",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPS-007",
+    "nome": "EPS PLACA PAINEL - 30mm",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "REV 00085",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPS-008",
+    "nome": "EPS PLACA PAINEL - 50mm",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "REV 00086",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPS-009",
+    "nome": "EPS PLACA PAINEL - 100mm",
+    "categoria": "Placas de EPS",
+    "unidade": "placa",
+    "codigoNomus": "REV 00087",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "PIR-001",
+    "nome": "PIR 30MM TR25",
+    "categoria": "Placas de PIR",
+    "unidade": "placa",
+    "codigoNomus": "0492",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "PIR-002",
+    "nome": "PIR 30MM TR40",
+    "categoria": "Placas de PIR",
+    "unidade": "placa",
+    "codigoNomus": "0494",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "PIR-003",
+    "nome": "PIR 60MM TR40",
+    "categoria": "Placas de PIR",
+    "unidade": "placa",
+    "codigoNomus": "0495",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "PIR-004",
+    "nome": "FORRO PIR 30MM TR25",
+    "categoria": "Placas de PIR",
+    "unidade": "placa",
+    "codigoNomus": "0493",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "PIR-005",
+    "nome": "FORRO PIR 30MM TR40",
+    "categoria": "Placas de PIR",
+    "unidade": "placa",
+    "codigoNomus": "MP 00008",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-001",
+    "nome": "PARAFUSO 12 X 1\" 1/2 POLEGADAS (AUTOBROCANTE)",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0502",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-002",
+    "nome": "PARAFUSO 12 X 1\" 1/2 POLEGADAS (FIXAÇÃO EM MADEIRA)",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "REV 00081",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-003",
+    "nome": "PARAFUSO 12 X 2\" 1/2 AUTO-BROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0498",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-004",
+    "nome": "PARAFUSO 12 X 2\" 3/4 (FIXAÇÃO EM MADEIRA)",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0506",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-005",
+    "nome": "PARAFUSO 12 X 2\" 3/4 AUTO-BROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0499",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-006",
+    "nome": "PARAFUSO 12 X 2\" AUTO-BROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0500",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-007",
+    "nome": "PARAFUSO 12 X 3\" (FIXAÇÃO EM MADEIRA)",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0504",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-008",
+    "nome": "PARAFUSO 12 X 3\" POLEGADAS AUTO-BROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0497",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-009",
+    "nome": "PARAFUSO 12 X 3/4\" AUTOBROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0496",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-010",
+    "nome": "PARAFUSO 12 X 3/8\" AUTOBROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "REV 00079",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-011",
+    "nome": "PARAFUSO 12 X 4\" POLEGADAS (FIXAÇÃO EM MADEIRA)",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0503",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-012",
+    "nome": "PARAFUSO 12 X 4\" POLEGADAS AUTO BROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "REV 00025",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-013",
+    "nome": "PARAFUSO 12 X 4\" POLEGADAS AUTO-BROCANTE (TELHAS)",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0505",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-014",
+    "nome": "PARAFUSO 12 X 5\" POLEGADAS AUTO BROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "REV 00069",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-015",
+    "nome": "PARAFUSO 12 X 6\" POLEGADAS AUTO BROCANTE",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "REV 00070",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-016",
+    "nome": "PARAFUSO COSTURA 7/8\" AUTO-BROCANTE (TELHA/TELHA)",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "0501",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "FIX-017",
+    "nome": "TAMPÃO PROTETOR PARA PARAFUSO",
+    "categoria": "Fixadores",
+    "unidade": "un",
+    "codigoNomus": "REV 00078",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "COL-001",
+    "nome": "Tubo de cola para telha",
+    "categoria": "Cola",
+    "unidade": "tubo",
+    "codigoNomus": "0615",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "COL-002",
+    "nome": "PU 40 - ISOLANTE",
+    "categoria": "Cola",
+    "unidade": "un",
+    "codigoNomus": "REV 00032",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "TIN-001",
+    "nome": "TINTA AÇO CORTEN",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00009",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-002",
+    "nome": "TINTA AMARELO - RAL - PBE 003",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00016",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-003",
+    "nome": "TINTA AMARELO - RAL - PBE 042",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00015",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-004",
+    "nome": "TINTA AMARELO BRILHANTE - PRS 10012 - RAL - 1003 = PBE 002",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0538",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-005",
+    "nome": "TINTA AZUL - RAL PBJ 002",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00017",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-006",
+    "nome": "TINTA AZUL BRILHANTE - PAS10016 - RAL PBJ 125",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0539",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-007",
+    "nome": "TINTA AZUL CLARO BRILHO - PAS20529 - RAL - PBJ 035",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0540",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-008",
+    "nome": "TINTA AZUL DEL REY - RAL PAS 100 15",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00021",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-009",
+    "nome": "TINTA BEGE - RAL - 1015 - M2",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0541",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-010",
+    "nome": "TINTA BRANCA BRILHANTE LISO RAL9003 PBS10068 - M2",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0542",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-011",
+    "nome": "TINTA CERÂMICA MARROM BRILHANTE - PMS 10004 - RAL 8023 = PBM 011",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0543",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-012",
+    "nome": "TINTA CINZA /PRATA SEMI FOSCO - RAL FSW 010",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00018",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-013",
+    "nome": "TINTA CINZA CLARO - RAL - 7035 = PCS 20723 - PBL 016",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0544",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-014",
+    "nome": "TINTA CINZA GRAFITE - RAL - 7024 = PCS10040",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0546",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-015",
+    "nome": "TINTA CINZA MUNSELL RAL7042 = PCS 10035 PBL 030",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0545",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-016",
+    "nome": "TINTA LARANJA RAL 2009 = PBF 006",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0547",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-017",
+    "nome": "TINTA MARRON FOSCO - PMS 12004 - RAL8014 - M2",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0548",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-018",
+    "nome": "TINTA PINHÃO RAL - PBM 024",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00020",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-019",
+    "nome": "TINTA PRETO BRILHANTE - PPS 20901- RAL - 9005 = PBN 001",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0550",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-020",
+    "nome": "TINTA PRETO FOSCO - RAL - 9005 = PFN 001",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0549",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-021",
+    "nome": "TINTA PRETO SEMI BRILHO - PPS 21902.",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00019",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-022",
+    "nome": "TINTA VERDE - RAL - 0141",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00011",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-023",
+    "nome": "TINTA VERDE - RAL - 2020",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00014",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-024",
+    "nome": "TINTA VERDE - RAL - PBK 004",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00010",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-025",
+    "nome": "TINTA VERDE - RAL - PBK 038",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00013",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-026",
+    "nome": "TINTA VERDE - RAL - PBK 112",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00012",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-027",
+    "nome": "TINTA VERDE ESCURO - PDS 10005 - RAL - 6005 = PBK 004",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0551",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-028",
+    "nome": "TINTA VERDE FOLHA BRILHANTE - PDS 10002- RAL - 6002 - 10002",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0552",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-029",
+    "nome": "TINTA VERMELHO BRILHANTE - PVS 10005 - \"PADRÃO\"",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "0553",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-030",
+    "nome": "TINTA VERMELHO CARMIM - RAL 3002",
+    "categoria": "Tintas",
+    "unidade": "caixa",
+    "codigoNomus": "MP 00024",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "TIN-031",
+    "nome": "PRIMER CINZA 18 LITRO",
+    "categoria": "Tintas",
+    "unidade": "lata",
+    "codigoNomus": "UC 00022",
+    "unidadeNomus": "LATA"
+  },
+  {
+    "codigo": "TIN-032",
+    "nome": "THINNER 5 LITROS",
+    "categoria": "Tintas",
+    "unidade": "lata",
+    "codigoNomus": "UC 00023",
+    "unidadeNomus": "LATA"
+  },
+  {
+    "codigo": "TIN-033",
+    "nome": "ZARCÃO GRAFITE 3,6L",
+    "categoria": "Tintas",
+    "unidade": "galão",
+    "codigoNomus": "REV 00076",
+    "unidadeNomus": "GALAO"
+  },
+  {
+    "codigo": "EPI-001",
+    "nome": "LUVAS DE SEGURANÇA ALGODÃO x LATEX",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00002",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-002",
+    "nome": "LUVAS DE LÁTEX COM PÓ",
+    "categoria": "EPI e consumíveis",
+    "unidade": "caixa",
+    "codigoNomus": "UC 00003",
+    "unidadeNomus": "CX100"
+  },
+  {
+    "codigo": "EPI-003",
+    "nome": "ÓCULOS DE SEGURANÇA",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00004",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-004",
+    "nome": "BROCA AÇO RÁPIDO",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00011",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-005",
+    "nome": "LIXA FERRO",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00021",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-006",
+    "nome": "PINCEL PINTURA",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00020",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-007",
+    "nome": "ROLO DE LÃ (PINTURA)",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00019",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-008",
+    "nome": "SERRA CIRCULAR",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00014",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-009",
+    "nome": "PISTOLA PARA APLICAÇÃO DE COLA - PU",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00027",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-010",
+    "nome": "AEROSOL - LIMPADOR DE PISTOLA",
+    "categoria": "EPI e consumíveis",
+    "unidade": "un",
+    "codigoNomus": "UC 00028",
+    "unidadeNomus": "UNID"
+  },
+  {
+    "codigo": "EPI-011",
+    "nome": "Eletrodo Disflex (Cinza)",
+    "categoria": "EPI e consumíveis",
+    "unidade": "kg",
+    "codigoNomus": "UC 00001",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "EPI-012",
+    "nome": "ELETRODO PARA SOLDA 2,5mm",
+    "categoria": "EPI e consumíveis",
+    "unidade": "kg",
+    "codigoNomus": "REV 00048",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "EPI-013",
+    "nome": "ELETRODO PARA SOLDA 3,25mm",
+    "categoria": "EPI e consumíveis",
+    "unidade": "kg",
+    "codigoNomus": "REV 00075",
+    "unidadeNomus": "KG"
+  },
+  {
+    "codigo": "EPI-014",
+    "nome": "VLPK - saco pe 30x40",
+    "categoria": "EPI e consumíveis",
+    "unidade": "pacote",
+    "codigoNomus": "EMB 00001",
+    "unidadeNomus": "PACOTE"
+  }
+]

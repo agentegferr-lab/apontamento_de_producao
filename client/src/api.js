@@ -91,6 +91,19 @@ export const api = {
     descartarEmAndamento: (dados) => chamar('/api/cancelar/em-andamento', { method: 'POST', body: JSON.stringify(dados) }),
     cancelarGravados: (dados) => chamar('/api/cancelar/gravados', { method: 'POST', body: JSON.stringify(dados) }),
   },
+  // Almoxarifado (ver TelaAlmoxarifado.jsx e TelaAlmoxarife.jsx)
+  almox: {
+    itens: () => chamar('/api/almox/itens'),
+    criarItem: (dados) => chamar('/api/almox/itens', { method: 'POST', body: JSON.stringify(dados) }),
+    salvarItem: (id, dados) => chamar(`/api/almox/itens/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(dados) }),
+    movimentar: (dados) => chamar('/api/almox/movimentos', { method: 'POST', body: JSON.stringify(dados) }),
+    desfazer: (id, dados = {}) => chamar(`/api/almox/movimentos/${encodeURIComponent(id)}/desfazer`, { method: 'POST', body: JSON.stringify(dados) }),
+    movimentos: (itemId) => chamar(`/api/almox/movimentos${itemId ? `?itemId=${encodeURIComponent(itemId)}` : ''}`),
+    contagem: (contagens, responsavel) => chamar('/api/almox/contagem', { method: 'POST', body: JSON.stringify({ contagens, responsavel }) }),
+    alertas: () => chamar('/api/almox/alertas'),
+    previsao: (dias = 14, atualizar = false) => chamar(`/api/almox/previsao?dias=${dias}${atualizar ? '&atualizar=1' : ''}`),
+    urlEtiquetas: (ids) => `/api/almox/etiquetas.pdf?ids=${ids.map(encodeURIComponent).join(',')}`,
+  },
   // Nao conformidade (ver TelaRnc.jsx)
   rnc: {
     opcoes: () => chamar('/api/rnc/opcoes'),
