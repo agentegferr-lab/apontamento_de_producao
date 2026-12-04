@@ -12,10 +12,17 @@ const ana = { id: 7, nome: 'Ana Teste', matricula: '12' }
 const dia = 24 * 60 * 60 * 1000
 const item = (codigo) => almoxarifado.listarItens({ todos: true }).find((i) => i.codigo === codigo)
 
-test('primeira subida carrega o catalogo inicial (85 itens, saldo zero, sem alerta)', () => {
+test('primeira subida carrega o catalogo inicial com os minimos combinados', () => {
   const itens = almoxarifado.listarItens()
   assert.equal(itens.length, 85)
-  assert.ok(itens.every((i) => i.saldo === 0 && i.situacao === 'SEM_USO'))
+  assert.ok(itens.every((i) => i.saldo === 0))
+  // com minimo e saldo zero, o item ja aparece para repor ate a contagem inicial
+  assert.ok(itens.filter((i) => i.minimo != null).every((i) => i.situacao === 'ZERADO'))
+  assert.ok(itens.filter((i) => i.minimo == null).every((i) => i.situacao === 'SEM_USO'))
+  assert.deepEqual(
+    ['BOB-001', 'BOB-004', 'FIX-001', 'FIX-017', 'BLO-001', 'EPS-001', 'EPS-009', 'TIN-001', 'TIN-010', 'TIN-031', 'COL-001', 'COL-002', 'PIR-001'].map((c) => item(c).minimo),
+    [2, 2, 500, 500, 5, 300, 300, 1, 5, null, 60, null, null],
+  )
   assert.equal(item('BOB-002').nome, 'Bobina pré-pintada')
   assert.equal(item('BLO-001').vinculoEps, 'BLOCO')
   assert.ok(fs.existsSync(process.env.ARQUIVO_ALMOXARIFADO))
@@ -160,4 +167,19 @@ test('registra quem lancou (responsavel) separado de quem recebeu o material', (
   const [ajuste] = almoxarifado.contagem([{ itemId: fix.id, contado: 5 }], { registradoPor: 'Carlos Almox' })
   assert.ok(ajuste)
   assert.equal(almoxarifado.listarMovimentos({ itemId: fix.id })[0].registradoPor, 'Carlos Almox')
+})
+
+test('arquivo que ja existia recebe os minimos uma vez, sem sobrescrever o que o almoxarife ajustou', async () => {
+  const outro = path.join(pasta, 'existente.json')
+  const velho = (codigo, minimo = null) => ({ id: codigo, codigo, nome: codigo, categoria: 'Bobinas', unidade: 'bobina', minimo, ativo: true })
+  fs.writeFileSync(outro, JSON.stringify({ itens: [velho('BOB-001', 7), velho('BOB-002'), velho('PIR-001')], movimentos: [] }))
+  process.env.ARQUIVO_ALMOXARIFADO = outro
+  const a = (await import('./almoxarifado.js?existente')).almoxarifado
+  const minimo = (c) => a.listarItens({ todos: true }).find((i) => i.codigo === c).minimo
+  assert.deepEqual([minimo('BOB-001'), minimo('BOB-002'), minimo('PIR-001')], [7, 2, null])
+  assert.deepEqual(JSON.parse(fs.readFileSync(outro, 'utf8')).migracoes, ['minimos-2026-12-04'])
+  // o almoxarife tira o minimo: na proxima subida ele NAO volta
+  a.atualizarItem('BOB-002', { minimo: '' })
+  const b = (await import('./almoxarifado.js?existente2')).almoxarifado
+  assert.equal(b.listarItens({ todos: true }).find((i) => i.codigo === 'BOB-002').minimo, null)
 })

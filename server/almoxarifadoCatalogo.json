@@ -5,7 +5,8 @@
     "categoria": "Bobinas",
     "unidade": "bobina",
     "codigoNomus": "0613",
-    "unidadeNomus": "M2"
+    "unidadeNomus": "M2",
+    "minimo": 2
   },
   {
     "codigo": "BOB-002",
@@ -13,7 +14,8 @@
     "categoria": "Bobinas",
     "unidade": "bobina",
     "codigoNomus": "0612",
-    "unidadeNomus": "M2"
+    "unidadeNomus": "M2",
+    "minimo": 2
   },
   {
     "codigo": "BOB-003",
@@ -21,7 +23,8 @@
     "categoria": "Bobinas",
     "unidade": "bobina",
     "codigoNomus": null,
-    "unidadeNomus": null
+    "unidadeNomus": null,
+    "minimo": 2
   },
   {
     "codigo": "BOB-004",
@@ -29,7 +32,8 @@
     "categoria": "Bobinas",
     "unidade": "bobina",
     "codigoNomus": null,
-    "unidadeNomus": null
+    "unidadeNomus": null,
+    "minimo": 2
   },
   {
     "codigo": "BLO-001",
@@ -38,7 +42,8 @@
     "unidade": "bloco",
     "codigoNomus": null,
     "unidadeNomus": null,
-    "vinculoEps": "BLOCO"
+    "vinculoEps": "BLOCO",
+    "minimo": 5
   },
   {
     "codigo": "EPS-001",
@@ -47,7 +52,8 @@
     "unidade": "placa",
     "codigoNomus": "0487",
     "unidadeNomus": "UNID",
-    "vinculoEps": "TRAPEZIO_TR25"
+    "vinculoEps": "TRAPEZIO_TR25",
+    "minimo": 300
   },
   {
     "codigo": "EPS-002",
@@ -56,7 +62,8 @@
     "unidade": "placa",
     "codigoNomus": "0488",
     "unidadeNomus": "UNID",
-    "vinculoEps": "TRAPEZIO_TR40"
+    "vinculoEps": "TRAPEZIO_TR40",
+    "minimo": 300
   },
   {
     "codigo": "EPS-003",
@@ -65,7 +72,8 @@
     "unidade": "placa",
     "codigoNomus": "0489",
     "unidadeNomus": "UNID",
-    "vinculoEps": "FORRO_TR25"
+    "vinculoEps": "FORRO_TR25",
+    "minimo": 300
   },
   {
     "codigo": "EPS-004",
@@ -74,7 +82,8 @@
     "unidade": "placa",
     "codigoNomus": "0491",
     "unidadeNomus": "UNID",
-    "vinculoEps": "FORRO_TR40"
+    "vinculoEps": "FORRO_TR40",
+    "minimo": 300
   },
   {
     "codigo": "EPS-005",
@@ -82,7 +91,8 @@
     "categoria": "Placas de EPS",
     "unidade": "placa",
     "codigoNomus": "0490",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 300
   },
   {
     "codigo": "EPS-006",
@@ -90,7 +100,8 @@
     "categoria": "Placas de EPS",
     "unidade": "placa",
     "codigoNomus": "REV 00084",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 300
   },
   {
     "codigo": "EPS-007",
@@ -98,7 +109,8 @@
     "categoria": "Placas de EPS",
     "unidade": "placa",
     "codigoNomus": "REV 00085",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 300
   },
   {
     "codigo": "EPS-008",
@@ -106,7 +118,8 @@
     "categoria": "Placas de EPS",
     "unidade": "placa",
     "codigoNomus": "REV 00086",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 300
   },
   {
     "codigo": "EPS-009",
@@ -114,7 +127,8 @@
     "categoria": "Placas de EPS",
     "unidade": "placa",
     "codigoNomus": "REV 00087",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 300
   },
   {
     "codigo": "PIR-001",
@@ -162,7 +176,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0502",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-002",
@@ -170,7 +185,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "REV 00081",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-003",
@@ -178,7 +194,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0498",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-004",
@@ -186,7 +203,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0506",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-005",
@@ -194,7 +212,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0499",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-006",
@@ -202,7 +221,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0500",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-007",
@@ -210,7 +230,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0504",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-008",
@@ -218,7 +239,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0497",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-009",
@@ -226,7 +248,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0496",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-010",
@@ -234,7 +257,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "REV 00079",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-011",
@@ -242,7 +266,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0503",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-012",
@@ -250,7 +275,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "REV 00025",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-013",
@@ -258,7 +284,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0505",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-014",
@@ -266,7 +293,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "REV 00069",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-015",
@@ -274,7 +302,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "REV 00070",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-016",
@@ -282,7 +311,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "0501",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "FIX-017",
@@ -290,7 +320,8 @@
     "categoria": "Fixadores",
     "unidade": "un",
     "codigoNomus": "REV 00078",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 500
   },
   {
     "codigo": "COL-001",
@@ -298,7 +329,8 @@
     "categoria": "Cola",
     "unidade": "tubo",
     "codigoNomus": "0615",
-    "unidadeNomus": "UNID"
+    "unidadeNomus": "UNID",
+    "minimo": 60
   },
   {
     "codigo": "COL-002",
@@ -314,7 +346,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00009",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-002",
@@ -322,7 +355,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00016",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-003",
@@ -330,7 +364,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00015",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-004",
@@ -338,7 +373,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0538",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-005",
@@ -346,7 +382,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00017",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-006",
@@ -354,7 +391,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0539",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-007",
@@ -362,7 +400,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0540",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-008",
@@ -370,7 +409,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00021",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-009",
@@ -378,7 +418,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0541",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-010",
@@ -386,7 +427,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0542",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 5
   },
   {
     "codigo": "TIN-011",
@@ -394,7 +436,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0543",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-012",
@@ -402,7 +445,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00018",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-013",
@@ -410,7 +454,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0544",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-014",
@@ -418,7 +463,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0546",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-015",
@@ -426,7 +472,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0545",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-016",
@@ -434,7 +481,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0547",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-017",
@@ -442,7 +490,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0548",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-018",
@@ -450,7 +499,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00020",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-019",
@@ -458,7 +508,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0550",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-020",
@@ -466,7 +517,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0549",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-021",
@@ -474,7 +526,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00019",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-022",
@@ -482,7 +535,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00011",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-023",
@@ -490,7 +544,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00014",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-024",
@@ -498,7 +553,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00010",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-025",
@@ -506,7 +562,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00013",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-026",
@@ -514,7 +571,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00012",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-027",
@@ -522,7 +580,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0551",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-028",
@@ -530,7 +589,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0552",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-029",
@@ -538,7 +598,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "0553",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-030",
@@ -546,7 +607,8 @@
     "categoria": "Tintas",
     "unidade": "caixa",
     "codigoNomus": "MP 00024",
-    "unidadeNomus": "KG"
+    "unidadeNomus": "KG",
+    "minimo": 1
   },
   {
     "codigo": "TIN-031",

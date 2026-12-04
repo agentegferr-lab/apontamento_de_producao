@@ -47,10 +47,15 @@ const CATALOGO = path.join(__dirname, 'almoxarifadoCatalogo.json')
 
 let itens = []
 let movimentos = []
+let migracoes = [] // ajustes de cadastro ja aplicados neste arquivo (cada um roda uma vez so)
+
+// Minimos combinados com a fabrica em 04/12/2026 (estao no catalogo). Num arquivo que ja existia,
+// entram uma vez so e apenas onde o item ainda nao tem minimo: nao desfaz um ajuste do almoxarife.
+const MIGRACAO_MINIMOS = 'minimos-2026-12-04'
 
 function gravar() {
   fs.mkdirSync(path.dirname(ARQUIVO), { recursive: true })
-  fs.writeFileSync(`${ARQUIVO}.tmp`, JSON.stringify({ itens, movimentos }, null, 2), 'utf8')
+  fs.writeFileSync(`${ARQUIVO}.tmp`, JSON.stringify({ itens, movimentos, migracoes }, null, 2), 'utf8')
   fs.renameSync(`${ARQUIVO}.tmp`, ARQUIVO)
 }
 
@@ -79,7 +84,22 @@ function carregar() {
     const dados = JSON.parse(fs.readFileSync(ARQUIVO, 'utf8'))
     itens = Array.isArray(dados.itens) ? dados.itens : []
     movimentos = Array.isArray(dados.movimentos) ? dados.movimentos : []
+    migracoes = Array.isArray(dados.migracoes) ? dados.migracoes : []
     console.log(`[almoxarifado] ${itens.length} item(ns), ${movimentos.length} movimento(s)`)
+    if (!migracoes.includes(MIGRACAO_MINIMOS)) {
+      const doCatalogo = new Map(JSON.parse(fs.readFileSync(CATALOGO, 'utf8')).map((c) => [c.codigo, c]))
+      let n = 0
+      for (const item of itens) {
+        const m = doCatalogo.get(item.codigo)?.minimo
+        if (item.minimo == null && m != null) {
+          item.minimo = m
+          n += 1
+        }
+      }
+      migracoes.push(MIGRACAO_MINIMOS)
+      gravar()
+      console.log(`[almoxarifado] estoque minimo aplicado em ${n} item(ns)`)
+    }
   } catch (erro) {
     if (erro.code !== 'ENOENT') {
       // O historico de estoque nao pode ser sobrescrito por um arquivo vazio.
@@ -94,6 +114,7 @@ function carregar() {
     const catalogo = JSON.parse(fs.readFileSync(CATALOGO, 'utf8'))
     itens = catalogo.map((c) => novoItem(c))
     movimentos = []
+    migracoes = [MIGRACAO_MINIMOS] // o catalogo ja traz os minimos
     gravar()
     console.log(`[almoxarifado] cadastro inicial com ${itens.length} item(ns) do catalogo`)
   }
