@@ -359,8 +359,11 @@ export const rnc = {
     return completa(buscar(id))
   },
 
-  /** Abertura pelo operador. `ordem` ja vem resolvida do Nomus (ou null). */
-  abrir({ colaborador, ordem = null, setorDeteccao, setorOrigem, tipoProblema, quantidade, unidade, descricao, produto }, agora = new Date()) {
+  /**
+   * Abertura pelo operador. `pedido` ja vem resolvido do Nomus (ou null):
+   * { codigo, cliente, cidade, itens: [...], item: o item escolhido (ou null) }.
+   */
+  abrir({ colaborador, pedido = null, setorDeteccao, setorOrigem, tipoProblema, quantidade, unidade, descricao, produto }, agora = new Date()) {
     if (!SETORES.includes(setorDeteccao)) throw new AppError('Escolha o setor que detectou o problema.', 400)
     if (!SETORES_ORIGEM.includes(setorOrigem)) throw new AppError('Escolha o setor de origem do problema (ou "Não sei").', 400)
     if (!TIPOS_PROBLEMA.includes(tipoProblema)) throw new AppError('Escolha o que aconteceu.', 400)
@@ -369,7 +372,9 @@ export const rnc = {
     if (!UNIDADES.includes(unidade)) throw new AppError('Escolha a unidade da quantidade.', 400)
     const relato = texto(descricao)
     if (!relato) throw new AppError('Descreva o que aconteceu.', 400)
-    if (!ordem && !texto(produto, 200)) throw new AppError('Bipe a ordem de serviço ou escreva o produto.', 400)
+    if (!pedido && !texto(produto, 200)) throw new AppError('Informe o número do pedido ou escreva o produto.', 400)
+    const item = pedido?.item ?? null
+    if (pedido && !item && !texto(produto, 200)) throw new AppError('Escolha o produto do pedido que tem o problema.', 400)
 
     const ano = agora.getFullYear()
     const sequencia = itens.reduce((max, i) => (i.ano === ano ? Math.max(max, i.sequencia) : max), 0) + 1
@@ -383,12 +388,12 @@ export const rnc = {
       setorDeteccao,
       setorOrigem,
       tipoProblema,
-      ordem,
-      produto: ordem?.produto || texto(produto, 200),
-      referencia: ordem ? [ordem.nomeOrdem, ordem.pedido, ordem.codigoProduto].filter(Boolean).join(' · ') : '',
+      pedido: pedido ? { codigo: pedido.codigo, cliente: pedido.cliente ?? null, cidade: pedido.cidade ?? null, item } : null,
+      produto: item ? [item.descricao, item.medidas].filter(Boolean).join(' · ') : texto(produto, 200),
+      referencia: pedido ? [pedido.codigo, item && `item ${item.item}`].filter(Boolean).join(' · ') : '',
       quantidade: qtd,
       unidade,
-      clienteFornecedor: ordem?.cliente ?? '',
+      clienteFornecedor: pedido ? [pedido.cliente, pedido.cidade].filter(Boolean).join(' · ') : '',
       origem: 'PRODUCAO',
       origemOutra: '',
       gravidade: null,

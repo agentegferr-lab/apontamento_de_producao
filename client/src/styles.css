@@ -3514,6 +3514,15 @@ body {
   border-radius: var(--raio);
   font-size: 14px;
 }
+.rnc__opcao--item {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+.rnc__opcao--item small {
+  font-weight: 500;
+  color: var(--tinta-fraca);
+}
 .rnc__fotos {
   display: flex;
   flex-wrap: wrap;

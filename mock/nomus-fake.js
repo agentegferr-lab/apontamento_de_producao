@@ -102,10 +102,18 @@ const ordens = PRODUTOS.map(([nomeOrdem, produto, pedido, cliente, idProduto, qt
   itensPedido: [{ id: 2700 + i, idPedido: 1200 + i, item: '00010', nomeCliente: cliente }],
 }))
 
-const pedidos = PRODUTOS.map((_, i) => ({
+const pedidos = PRODUTOS.map(([, , , , idProduto, qtde], i) => ({
   id: 1200 + i,
   codigoPedido: `PD ${String(1290 + i).padStart(5, '0')}`,
+  idPessoaCliente: 3000 + i,
+  // O primeiro pedido tem dois itens, pra exercitar a escolha do produto na RNC.
+  itensPedido: [
+    { id: 2700 + i, item: '00010', idProduto, quantidade: qtde, informacoesAdicionaisProduto: '4 X 6,000' },
+    ...(i === 0 ? [{ id: 2799, item: '00020', idProduto: 615, quantidade: '2', informacoesAdicionaisProduto: '' }] : []),
+  ],
 }))
+
+const pessoas = PRODUTOS.map(([, , , cliente], i) => ({ id: 3000 + i, nome: cliente, municipio: 'Sorocaba', uf: 'SP' }))
 
 /**
  * BOM (lista de materiais) so pra exercitar o modal de detalhes do card (ver
@@ -114,9 +122,13 @@ const pedidos = PRODUTOS.map((_, i) => ({
  * "nenhum material direto cadastrado" no modal, um caso real tambem (produto sem BOM).
  */
 const produtos = {
-  900: { siglaUnidadeMedida: 'M2' },
-  491: { siglaUnidadeMedida: 'UNID' },
-  615: { siglaUnidadeMedida: 'KG' },
+  900: { siglaUnidadeMedida: 'M2', descricao: 'Telha Trapezoidal 0,50mm' },
+  901: { siglaUnidadeMedida: 'M2', descricao: 'Telha Ondulada 0,43mm' },
+  902: { siglaUnidadeMedida: 'M2', descricao: 'Telha Sanduiche 30mm' },
+  903: { siglaUnidadeMedida: 'M', descricao: 'Rufo Externo 0,50mm' },
+  904: { siglaUnidadeMedida: 'M', descricao: 'Calha Moldura 0,43mm' },
+  491: { siglaUnidadeMedida: 'UNID', descricao: 'CHAPA GALVALUME 0,50MM' },
+  615: { siglaUnidadeMedida: 'KG', descricao: 'COLA PARA TELHA' },
 }
 const componentesListaMateriais = {
   900: [
@@ -187,6 +199,19 @@ app.get('/rest/ordens', (req, res) => paginar(ordens, req, res))
 // /pedidos so por id, de proposito: o Nomus real tem milhares e nao deve ser listado
 // inteiro (ver server/pedidos.js). Sem :id aqui de proposito, pra qualquer chamada que
 // tente listar tudo falhar alto e cedo, em vez de silenciosamente devolver so a 1a pagina.
+// Busca por codigo, como o app faz (query codigoPedido=="PD 01290"). Sem filtro: erro, de proposito.
+app.get('/rest/pedidos', (req, res) => {
+  const codigo = String(req.query.query ?? '').match(/codigoPedido=="([^"]+)"/)?.[1]
+  if (!codigo) return res.status(400).json({ mensagem: 'Listar /pedidos inteiro nao e permitido no mock.' })
+  paginar(pedidos.filter((p) => p.codigoPedido === codigo), req, res)
+})
+
+app.get('/rest/pessoas/:id', (req, res) => {
+  const pessoa = pessoas.find((p) => String(p.id) === req.params.id)
+  if (!pessoa) return res.status(404).json({ mensagem: `Pessoa ${req.params.id} nao encontrada.` })
+  res.json(pessoa)
+})
+
 app.get('/rest/pedidos/:id', (req, res) => {
   const pedido = pedidos.find((p) => String(p.id) === req.params.id)
   if (!pedido) return res.status(404).json({ mensagem: `Pedido ${req.params.id} nao encontrado.` })

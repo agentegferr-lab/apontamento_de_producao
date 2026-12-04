@@ -64,11 +64,16 @@ test('numeracao sequencial por ano, no formato RNC-001/2026', () => {
   assert.equal(a.origem, 'PRODUCAO')
 })
 
-test('dados da ordem preenchem produto, referencia e cliente', () => {
-  const r = rnc.abrir({ ...base, setorOrigem: 'EPS', ordem: { codigo: '1705', nomeOrdem: 'OS 1', pedido: 'PD 2', codigoProduto: '0007', produto: 'TELHA', cliente: 'Cliente X' } }, quinta)
-  assert.equal(r.produto, 'TELHA')
-  assert.equal(r.referencia, 'OS 1 · PD 2 · 0007')
-  assert.equal(r.clienteFornecedor, 'Cliente X')
+test('pedido preenche produto (item escolhido), referencia e cliente com cidade', () => {
+  const item = { item: '00010', descricao: 'TELHA FORRO TR40', medidas: '6 X 3,50' }
+  const pedido = { codigo: 'PD 02138', cliente: 'Cliente X', cidade: 'Sorocaba - SP', itens: [item], item }
+  const r = rnc.abrir({ ...base, produto: '', setorOrigem: 'EPS', pedido }, quinta)
+  assert.equal(r.produto, 'TELHA FORRO TR40 · 6 X 3,50')
+  assert.equal(r.referencia, 'PD 02138 · item 00010')
+  assert.equal(r.clienteFornecedor, 'Cliente X · Sorocaba - SP')
+  assert.deepEqual(r.pedido, { codigo: 'PD 02138', cliente: 'Cliente X', cidade: 'Sorocaba - SP', item })
+  // pedido com varios itens e nenhum escolhido: pede pra escolher
+  assert.throws(() => rnc.abrir({ ...base, produto: '', setorOrigem: 'EPS', pedido: { ...pedido, item: null } }, quinta), /Escolha o produto/)
 })
 
 test('fluxo completo: disposicao, decisao, analise, acoes, verificacao, encerramento', () => {

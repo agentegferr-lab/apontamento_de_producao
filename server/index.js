@@ -884,9 +884,41 @@ async function dadosDaOrdemParaRnc(codigo) {
   }
 }
 
+/**
+ * Pedido digitado na abertura da RNC: busca direto no Nomus (vale tambem para pedido sem OS,
+ * como revenda ou reclamacao depois da entrega) e traz cliente, cidade e os itens do pedido.
+ */
+async function dadosDoPedidoParaRnc(numero) {
+  const digitos = String(numero ?? '').replace(/\D/g, '').replace(/^0+/, '')
+  if (!digitos) throw new AppError('Informe o número do pedido.', 400)
+  const codigo = `PD ${digitos.padStart(5, '0')}`
+  const pedido = (await nomus.consultaSemCache('/pedidos', { query: `codigoPedido=="${codigo}"`, pagina: 1 }))[0]
+  if (!pedido) throw new AppError(`Pedido ${codigo} não encontrado no Nomus. Confira o número.`, 404, 'PEDIDO_NAO_ENCONTRADO')
+  const cliente = pedido.idPessoaCliente != null ? await nomus.porId('/pessoas', pedido.idPessoaCliente, { maxTentativas: 3 }).catch(() => null) : null
+  const itens = []
+  for (const it of pedido.itensPedido ?? []) {
+    if (it.idProduto == null) continue
+    const produto = await nomus.produtoPorId(it.idProduto).catch(() => null)
+    itens.push({
+      item: String(it.item ?? ''),
+      idProduto: it.idProduto,
+      descricao: String(produto?.descricao ?? produto?.nome ?? `Produto ${it.idProduto}`).replace(/\s+/g, ' ').trim(),
+      quantidade: it.quantidade ?? null,
+      unidade: produto?.siglaUnidadeMedida ?? null,
+      medidas: String(it.informacoesAdicionaisProduto ?? '').replace(/\s+/g, ' ').trim() || null,
+    })
+  }
+  return {
+    codigo,
+    cliente: cliente?.nome ?? null,
+    cidade: [cliente?.municipio, cliente?.uf].filter(Boolean).join(' - ') || null,
+    itens,
+  }
+}
+
 app.get(
-  '/api/rnc/ordem/:codigo',
-  asyncRoute(async (req, res) => res.json(await dadosDaOrdemParaRnc(req.params.codigo))),
+  '/api/rnc/pedido/:numero',
+  asyncRoute(async (req, res) => res.json(await dadosDoPedidoParaRnc(req.params.numero))),
 )
 
 app.get(
@@ -897,13 +929,18 @@ app.get(
 app.post(
   '/api/rnc',
   asyncRoute(async (req, res) => {
-    const { matricula, codigoOrdem, setorDeteccao, setorOrigem, tipoProblema, quantidade, unidade, descricao, produto } = req.body ?? {}
+    const { matricula, codigoPedido, itemPedido, setorDeteccao, setorOrigem, tipoProblema, quantidade, unidade, descricao, produto } = req.body ?? {}
     const funcionario = await resolverFuncionarioPorMatricula(matricula)
-    const ordem = String(codigoOrdem ?? '').trim() ? await dadosDaOrdemParaRnc(codigoOrdem) : null
+    let pedido = null
+    if (String(codigoPedido ?? '').trim()) {
+      pedido = await dadosDoPedidoParaRnc(codigoPedido)
+      // Item que o operador tocou; com um item so, e ele.
+      pedido.item = pedido.itens.find((i) => i.item === String(itemPedido ?? '')) ?? (pedido.itens.length === 1 ? pedido.itens[0] : null)
+    }
     res.status(201).json(
       rnc.abrir({
         colaborador: { id: funcionario.id, nome: funcionario.nome, matricula: funcionario.matricula },
-        ordem,
+        pedido,
         setorDeteccao,
         setorOrigem,
         tipoProblema,

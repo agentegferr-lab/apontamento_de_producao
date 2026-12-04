@@ -134,7 +134,7 @@ export const api = {
   // Nao conformidade (ver TelaRnc.jsx)
   rnc: {
     opcoes: () => chamar('/api/rnc/opcoes'),
-    ordem: (codigo) => chamar(`/api/rnc/ordem/${encodeURIComponent(codigo)}`),
+    pedido: (numero) => chamar(`/api/rnc/pedido/${encodeURIComponent(numero)}`),
     listar: () => chamar('/api/rnc'),
     obter: (id) => chamar(`/api/rnc/${encodeURIComponent(id)}`),
     abrir: (dados) => chamar('/api/rnc', { method: 'POST', body: JSON.stringify(dados) }),

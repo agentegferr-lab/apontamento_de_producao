@@ -11,7 +11,7 @@ const Icone = ({ d }) => (
 )
 const ICONES = {
   matricula: 'M3 5h18v14H3zM9 13a2 2 0 100-4 2 2 0 000 4zM5.5 16.5c.6-2 6.4-2 7 0M14.5 9.5h4M14.5 13h4',
-  ordem: 'M3 5v14M6.5 5v14M10 5v10M13.5 5v14M17 5v10M20.5 5v14',
+  pedido: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',
   local: 'M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.800 7 11 7 11zM12 12.5a2.500 2.500 0 100-5 2.500 2.500 0 000 5z',
   origem: 'M4 12h12M12 6l6 6-6 6M4 5v14',
   problema: 'M12 3l10 18H2L12 3zM12 10v5M12 18h.01',
@@ -57,11 +57,11 @@ function Opcoes({ rotulo, opcoes, valor, onEscolher, desabilitado }) {
   )
 }
 
-const VAZIO = { codigoOrdem: '', setorDeteccao: '', setorOrigem: '', tipoProblema: '', quantidade: '', unidade: 'm²', descricao: '', produto: '' }
+const VAZIO = { codigoPedido: '', itemPedido: '', setorDeteccao: '', setorOrigem: '', tipoProblema: '', quantidade: '', unidade: 'm²', descricao: '', produto: '' }
 
 /**
  * Nao conformidade (formulario FQ-001). Esta tela e a ABERTURA, feita pelo operador: cracha,
- * ordem (opcional), onde, o que, quanto, foto. A tratativa (lista e secoes 03 a 08) fica atras
+ * numero do pedido (opcional), onde, o que, quanto, foto. A tratativa (lista e secoes 03 a 08) fica atras
  * da senha de administrador — ver TelaRncLista.jsx e TelaRncTratativa.jsx.
  */
 export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
@@ -70,12 +70,13 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
   const [opcoes, setOpcoes] = useState(null)
   const [matricula, setMatricula] = useState('')
   const [f, setF] = useState(VAZIO)
-  const [ordem, setOrdem] = useState(null) // dados da OS lida
-  const [erroOrdem, setErroOrdem] = useState(null)
+  const [pedido, setPedido] = useState(null) // pedido digitado: cliente, cidade e itens
+  const [erroPedido, setErroPedido] = useState(null)
+  const [buscandoPedido, setBuscandoPedido] = useState(false)
   const [fotos, setFotos] = useState([]) // { blob, url }
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState(null)
-  const refOrdem = useRef(null)
+  const refPedido = useRef(null)
 
   const mudar = (campo) => (valor) => setF((atual) => ({ ...atual, [campo]: valor }))
 
@@ -96,16 +97,21 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
     onPedirSenha?.()
   }
 
-  async function buscarOrdem() {
-    const codigo = f.codigoOrdem.trim()
-    if (!codigo) return (setOrdem(null), setErroOrdem(null))
-    if (ordem?.codigo === codigo) return
-    setErroOrdem(null)
+  async function buscarPedido() {
+    const numero = f.codigoPedido.trim()
+    if (!numero) return (setPedido(null), setErroPedido(null))
+    if (pedido && pedido.codigo.replace(/\D/g, '').replace(/^0+/, '') === numero.replace(/\D/g, '').replace(/^0+/, '')) return
+    setErroPedido(null)
+    setBuscandoPedido(true)
     try {
-      setOrdem(await api.rnc.ordem(codigo))
+      const p = await api.rnc.pedido(numero)
+      setPedido(p)
+      mudar('itemPedido')(p.itens.length === 1 ? p.itens[0].item : '')
     } catch (e) {
-      setOrdem(null)
-      setErroOrdem(e.message)
+      setPedido(null)
+      setErroPedido(e.message)
+    } finally {
+      setBuscandoPedido(false)
     }
   }
 
@@ -133,7 +139,9 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
     // Tudo obrigatorio, menos a foto (o servidor confere de novo).
     const falta = [
       [!matricula.trim(), 'Bipe o crachá ou digite a matrícula.'],
-      [!f.codigoOrdem.trim() && !f.produto.trim(), 'Bipe a ordem de serviço ou escreva o produto.'],
+      [!f.codigoPedido.trim() && !f.produto.trim(), 'Informe o número do pedido ou escreva o produto.'],
+      [Boolean(f.codigoPedido.trim()) && !pedido, 'Confira o número do pedido: ele ainda não foi encontrado.'],
+      [Boolean(pedido) && pedido.itens.length > 1 && !f.itemPedido, 'Toque no produto do pedido que tem o problema.'],
       [!f.setorDeteccao, 'Escolha onde o problema foi detectado.'],
       [!f.setorOrigem, 'Escolha o setor de origem (ou "Não sei").'],
       [!f.tipoProblema, 'Escolha o que aconteceu.'],
@@ -151,7 +159,7 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
       fotos.forEach((x) => URL.revokeObjectURL(x.url))
       setFotos([])
       setF(VAZIO)
-      setOrdem(null)
+      setPedido(null)
       setAviso(
         falharam
           ? { tipo: 'erro', texto: `${nova.numero} aberta, mas ${falharam} foto(s) não foram enviadas. Avise a Qualidade.` }
@@ -180,7 +188,7 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
         <input
           value={matricula}
           onChange={(e) => setMatricula(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && refOrdem.current?.focus()}
+          onKeyDown={(e) => e.key === 'Enter' && refPedido.current?.focus()}
           onFocus={(e) => e.target.select()}
           inputMode="numeric"
           autoComplete="off"
@@ -190,28 +198,48 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
         />
       </Linha>
 
-      <Linha icone="ordem" titulo="1 - ORDEM DE SERVIÇO" dica="Bipe a etiqueta. Sem OS, escreva o produto" classe="rnc__coluna">
+      <Linha icone="pedido" titulo="1 - NÚMERO DO PEDIDO" dica="Digite o número do pedido. Sem pedido, escreva o produto" classe="rnc__coluna">
         <input
-          ref={refOrdem}
-          value={f.codigoOrdem}
-          onChange={(e) => (mudar('codigoOrdem')(e.target.value), setOrdem(null), setErroOrdem(null))}
-          onKeyDown={(e) => e.key === 'Enter' && buscarOrdem()}
-          onBlur={buscarOrdem}
+          ref={refPedido}
+          value={f.codigoPedido}
+          onChange={(e) => (setF((a) => ({ ...a, codigoPedido: e.target.value, itemPedido: '' })), setPedido(null), setErroPedido(null))}
+          onKeyDown={(e) => e.key === 'Enter' && buscarPedido()}
+          onBlur={buscarPedido}
           inputMode="numeric"
           autoComplete="off"
-          aria-label="Código de barras da ordem de serviço"
+          aria-label="Número do pedido"
           disabled={ocupado}
         />
-        {ordem && (
-          <p className="rnc__ordem">
-            <strong>{[ordem.nomeOrdem, ordem.pedido].filter(Boolean).join(' · ')}</strong>
-            {ordem.produto && <span>{ordem.produto}</span>}
-            {ordem.cliente && <span>{ordem.cliente}</span>}
-          </p>
+        {buscandoPedido && <p className="rnc__nota">Buscando o pedido no Nomus...</p>}
+        {pedido && (
+          <div className="rnc__ordem">
+            <strong>{pedido.codigo}</strong>
+            {pedido.cliente && <span>{pedido.cliente}</span>}
+            {pedido.cidade && <span>{pedido.cidade}</span>}
+          </div>
         )}
-        {erroOrdem && <p className="aviso aviso--erro">{erroOrdem}</p>}
-        {!f.codigoOrdem.trim() && (
-          <input className="rnc__texto" value={f.produto} onChange={(e) => mudar('produto')(e.target.value)} placeholder="Sem OS? Escreva o produto ou material" aria-label="Produto ou material" disabled={ocupado} />
+        {pedido && pedido.itens.length > 1 && (
+          <div className="rnc__opcoes" role="radiogroup" aria-label="Produto do pedido com problema">
+            {pedido.itens.map((i) => (
+              <button
+                key={i.item}
+                type="button"
+                role="radio"
+                aria-checked={f.itemPedido === i.item}
+                className={`rnc__opcao rnc__opcao--item ${f.itemPedido === i.item ? 'rnc__opcao--ativa' : ''}`}
+                onClick={() => mudar('itemPedido')(i.item)}
+                disabled={ocupado}
+              >
+                {i.descricao}
+                {i.medidas && <small>{i.medidas}</small>}
+              </button>
+            ))}
+          </div>
+        )}
+        {pedido && pedido.itens.length === 1 && <p className="rnc__nota">Produto: {pedido.itens[0].descricao}</p>}
+        {erroPedido && <p className="aviso aviso--erro">{erroPedido}</p>}
+        {!f.codigoPedido.trim() && (
+          <input className="rnc__texto" value={f.produto} onChange={(e) => mudar('produto')(e.target.value)} placeholder="Sem pedido? Escreva o produto ou material" aria-label="Produto ou material" disabled={ocupado} />
         )}
       </Linha>
 
