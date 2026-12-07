@@ -389,10 +389,13 @@ const VAZIO = { nome: '', categoria: '', unidade: 'un', prateleira: '', minimo: 
 
 const textoEstoque = (saldo) => String(saldo).replace('.', ',')
 
-function AbaItens({ itens, categorias, onMudou }) {
+/** Formulario em branco de produto novo (categoria "Outros" ate escolher outra). */
+const formNovo = (categorias, nome = '') => ({ ...VAZIO, nome, categoria: categorias.includes('Outros') ? 'Outros' : (categorias[0] ?? '') })
+
+function AbaItens({ itens, categorias, onMudou, cadastrar }) {
   const [busca, setBusca] = useState('')
-  const [editando, setEditando] = useState(null) // item ou 'novo'
-  const [f, setF] = useState(VAZIO)
+  const [editando, setEditando] = useState(cadastrar ? 'novo' : null) // item ou 'novo'
+  const [f, setF] = useState(() => (cadastrar ? formNovo(categorias, cadastrar.nome) : VAZIO))
   const [aviso, setAviso] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const visiveis = filtrarItens(itens, { busca })
@@ -400,7 +403,7 @@ function AbaItens({ itens, categorias, onMudou }) {
   function editar(i) {
     setEditando(i)
     setAviso(null)
-    setF(i === 'novo' ? { ...VAZIO, categoria: categorias[0] } : { nome: i.nome, categoria: i.categoria, unidade: i.unidade, prateleira: i.prateleira ?? '', minimo: i.minimo ?? '', codigoNomus: i.codigoNomus ?? '', conversaoNomus: i.conversaoNomus ?? '', estoque: textoEstoque(i.saldo) })
+    setF(i === 'novo' ? formNovo(categorias) : { nome: i.nome, categoria: i.categoria, unidade: i.unidade, prateleira: i.prateleira ?? '', minimo: i.minimo ?? '', codigoNomus: i.codigoNomus ?? '', conversaoNomus: i.conversaoNomus ?? '', estoque: textoEstoque(i.saldo) })
   }
   const mudar = (k) => (e) => setF((a) => ({ ...a, [k]: e.target.value }))
 
@@ -450,15 +453,15 @@ function AbaItens({ itens, categorias, onMudou }) {
       {aviso && <p className={`aviso aviso--${aviso.tipo}`}>{aviso.texto}</p>}
       {editando ? (
         <form className="entregas__painel eps__form" onSubmit={salvar}>
-          <h2 className="entregas__painel-titulo">{editando === 'novo' ? 'Novo item' : `${editando.codigo} · ${editando.nome}`}</h2>
+          <h2 className="entregas__painel-titulo">{editando === 'novo' ? 'Cadastrar produto novo' : `${editando.codigo} · ${editando.nome}`}</h2>
           <div className="rnc__grade">
-            <label className="rnc__campo rnc__campo--largo">
-              <span>Estoque atual ({f.unidade || 'unidade'})</span>
-              <input className="modal__campo" value={f.estoque} onChange={(e) => setF((a) => ({ ...a, estoque: e.target.value.replace(/\./g, ',').replace(/[^\d,]/g, '') }))} inputMode="decimal" />
-            </label>
             <label className="rnc__campo rnc__campo--largo">
               <span>Nome</span>
               <input className="modal__campo" value={f.nome} onChange={mudar('nome')} required />
+            </label>
+            <label className="rnc__campo rnc__campo--largo">
+              <span>Estoque atual ({f.unidade || 'unidade'})</span>
+              <input className="modal__campo" value={f.estoque} onChange={(e) => setF((a) => ({ ...a, estoque: e.target.value.replace(/\./g, ',').replace(/[^\d,]/g, '') }))} inputMode="decimal" />
             </label>
             <label className="rnc__campo">
               <span>Categoria</span>
@@ -509,7 +512,7 @@ function AbaItens({ itens, categorias, onMudou }) {
           <div className="eps__periodos">
             <input className="modal__campo rnc__busca" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar item" aria-label="Buscar item" />
             <button type="button" className="botao botao--iniciar eps__botao-topo" onClick={() => editar('novo')}>
-              + Novo item
+              + Cadastrar produto
             </button>
           </div>
           <div className="tabela-wrap">
@@ -719,8 +722,10 @@ function AbaEtiquetas({ itens, categorias }) {
 }
 
 /** Area do almoxarife: alertas, entrada, contagem, cadastro, historico, etiquetas. */
-export default function TelaAlmoxarife({ dados, onMudou, onVoltar }) {
-  const [aba, setAba] = useState('alertas')
+export default function TelaAlmoxarife({ dados, onMudou, onVoltar, cadastrar = null }) {
+  const [aba, setAba] = useState(cadastrar ? 'itens' : 'alertas')
+  // O atalho "cadastrar produto" abre o formulario uma vez; trocando de aba, vale a lista normal.
+  const [atalho, setAtalho] = useState(cadastrar)
   const [entradaDe, setEntradaDe] = useState(null)
   const itens = dados.itens
   const categorias = useMemo(() => dados.categorias, [dados.categorias])
@@ -740,7 +745,7 @@ export default function TelaAlmoxarife({ dados, onMudou, onVoltar }) {
       </div>
       <nav className="almox__abas" aria-label="Seções do almoxarifado">
         {ABAS.map(([id, nome]) => (
-          <button key={id} type="button" className={`almox__aba-botao ${aba === id ? 'almox__aba-botao--ativa' : ''}`} aria-current={aba === id ? 'page' : undefined} onClick={() => setAba(id)}>
+          <button key={id} type="button" className={`almox__aba-botao ${aba === id ? 'almox__aba-botao--ativa' : ''}`} aria-current={aba === id ? 'page' : undefined} onClick={() => (setAba(id), setAtalho(null))}>
             {nome}
           </button>
         ))}
@@ -748,7 +753,7 @@ export default function TelaAlmoxarife({ dados, onMudou, onVoltar }) {
       {aba === 'alertas' && <AbaAlertas onIrParaEntrada={(i) => (setEntradaDe(i), setAba('entrada'))} />}
       {aba === 'entrada' && <AbaEntrada key={entradaDe?.id ?? 'livre'} itens={itens} inicial={entradaDe} onMudou={onMudou} />}
       {aba === 'contagem' && <AbaContagem itens={itens} categorias={categorias} onMudou={onMudou} />}
-      {aba === 'itens' && <AbaItens itens={itens} categorias={categorias} onMudou={onMudou} />}
+      {aba === 'itens' && <AbaItens itens={itens} categorias={categorias} onMudou={onMudou} cadastrar={atalho} />}
       {aba === 'movimentos' && <AbaMovimentos itens={itens} onMudou={onMudou} />}
       {aba === 'etiquetas' && <AbaEtiquetas itens={itens} categorias={categorias} />}
     </main>

@@ -17,6 +17,7 @@ const ICONE = {
   almox: 'M3 9l9-5 9 5v10H3zM9 19v-6h6v6',
   ok: 'M5 12.5l4.5 4.5L19 7',
   voltar: 'M15 6l-6 6 6 6',
+  mais: 'M12 5v14M5 12h14',
 }
 
 const ACOES = {
@@ -30,7 +31,7 @@ function Situacao({ item }) {
 }
 
 /** Lista de itens com busca por nome/codigo, leitura de etiqueta e filtro por categoria. */
-function EscolherItem({ itens, categorias, onEscolher, somenteConsulta }) {
+function EscolherItem({ itens, categorias, onEscolher, somenteConsulta, onCadastrar }) {
   const [busca, setBusca] = useState('')
   const [categoria, setCategoria] = useState('')
   const [erro, setErro] = useState(null)
@@ -88,6 +89,12 @@ function EscolherItem({ itens, categorias, onEscolher, somenteConsulta }) {
         ))}
         {visiveis.length === 0 && <li className="vazio">Nenhum item com essa busca.</li>}
       </ul>
+      {visiveis.length === 0 && (
+        <button type="button" className="botao botao--neutro eps__ver-relatorio almox__area" onClick={() => onCadastrar(busca.trim())}>
+          <Icone d={ICONE.mais} />
+          CADASTRAR PRODUTO NOVO
+        </button>
+      )}
     </>
   )
 }
@@ -149,7 +156,7 @@ function Almoxarifado({ responsavel, onSair }) {
   const [excesso, setExcesso] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState(null)
-  const [areaAlmoxarife, setAreaAlmoxarife] = useState(false)
+  const [areaAlmoxarife, setAreaAlmoxarife] = useState(null) // null | { cadastrar }
   const refQtd = useRef(null)
 
   const tratarErro = useCallback((e) => setAviso({ tipo: 'erro', texto: e.message }), [])
@@ -229,7 +236,7 @@ function Almoxarifado({ responsavel, onSair }) {
     }
   }
 
-  if (areaAlmoxarife) return <TelaAlmoxarife dados={dados} onMudou={carregar} onVoltar={() => (setAreaAlmoxarife(false), carregar())} />
+  if (areaAlmoxarife) return <TelaAlmoxarife dados={dados} cadastrar={areaAlmoxarife.cadastrar} onMudou={carregar} onVoltar={() => (setAreaAlmoxarife(null), inicio())} />
 
   const config = acao ? ACOES[acao] : null
   const repor = alertas?.repor?.length ?? 0
@@ -275,9 +282,13 @@ function Almoxarifado({ responsavel, onSair }) {
               {repor} {repor === 1 ? 'item precisa' : 'itens precisam'} de reposição. Veja a lista de compras na área do almoxarife.
             </p>
           )}
-          <button type="button" className="botao botao--neutro eps__ver-relatorio almox__area" onClick={() => setAreaAlmoxarife(true)}>
+          <button type="button" className="botao botao--neutro eps__ver-relatorio almox__area" onClick={() => setAreaAlmoxarife({})}>
             <Icone d={ICONE.almox} />
             ÁREA DO ALMOXARIFE
+          </button>
+          <button type="button" className="botao botao--neutro eps__ver-relatorio almox__area" onClick={() => setAreaAlmoxarife({ cadastrar: { nome: '' } })}>
+            <Icone d={ICONE.mais} />
+            CADASTRAR PRODUTO NOVO
           </button>
         </>
       )}
@@ -287,7 +298,7 @@ function Almoxarifado({ responsavel, onSair }) {
           <button type="button" className="almox__voltar" onClick={inicio}>
             <Icone d={ICONE.voltar} /> Início
           </button>
-          <EscolherItem itens={dados.itens} categorias={dados.categorias} onEscolher={setItem} somenteConsulta={acao === 'CONSULTA'} />
+          <EscolherItem itens={dados.itens} categorias={dados.categorias} onEscolher={setItem} somenteConsulta={acao === 'CONSULTA'} onCadastrar={(nome) => setAreaAlmoxarife({ cadastrar: { nome } })} />
         </>
       )}
 
