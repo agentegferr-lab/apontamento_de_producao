@@ -30,6 +30,14 @@ function numeroBr(texto) {
 
 const SEM_CENTRO = 'Sem centro de trabalho'
 
+// A ordem usa a sigla (M2, UNID); o apontamento, o nome por extenso. Apontamento recem-gravado
+// pelo terminal fica sem unidade ate o app reler o Nomus: vale a da ordem, senao ele some das somas.
+const NOME_DA_UNIDADE = { M2: 'METRO QUADRADO', UNID: 'UNIDADE' }
+function unidadeDaOrdem(sigla) {
+  const s = sigla?.trim()
+  return s ? (NOME_DA_UNIDADE[s.toUpperCase()] ?? s) : null
+}
+
 /**
  * @param pedidosPorOrdem  Map idOrdem -> {valorTotal, idPedido, ...} (ver server/pedidos.js). O
  *                         Nomus so da o valor do PEDIDO INTEIRO, nao por OS/etapa/centro — pra
@@ -71,7 +79,7 @@ export function montarRelatorioProducao({ operacoes, apontamentos, funcionarios 
     const op = porOperacao.get(Number(apt.idOperacaoOrdem))
     const centro = op ? (nomeCentro(op.centroTrabalhoPlanejado) ?? SEM_CENTRO) : SEM_CENTRO
     const quantidade = Number(apt.quantidade) || 0
-    const unidade = apt.unidadeMedida?.trim() || null
+    const unidade = apt.unidadeMedida?.trim() || unidadeDaOrdem(pedidosPorOrdem.get(Number(op?.idOrdem))?.unidadeMedida)
     const dataInicial = parseDataNomus(apt.dataHoraInicial)
     const dataFinal = parseDataNomus(apt.dataHoraFinal)
     const duracaoMs = dataInicial && dataFinal ? Math.max(0, dataFinal.getTime() - dataInicial.getTime()) : 0

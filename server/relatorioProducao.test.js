@@ -220,3 +220,17 @@ test('pedido com duas OS entra uma vez so no valor total', () => {
   assert.equal(r.porCentro[0].valorProduzido, 1000)
   assert.deepEqual(r.detalhado.map((d) => d.valorProduzido).sort((a, b) => a - b), [400, 600])
 })
+
+test('apontamento ainda sem unidade usa a da ordem e entra na soma de m²', () => {
+  const apontamento = (id, quantidade, unidadeMedida) => ({ id, idOperacaoOrdem: 1, quantidade, unidadeMedida, dataHoraInicial: '07/12/2026 08:00:00', dataHoraFinal: '07/12/2026 09:00:00' })
+  const r = montarRelatorioProducao({
+    operacoes: [{ id: 1, idOrdem: 10, nomeOrdem: 'OS A', centroTrabalhoPlanejado: 'CORTE' }],
+    apontamentos: [apontamento(1, 89.6, 'METRO QUADRADO'), apontamento(2, 121.8, ''), apontamento(3, 10, null)],
+    pedidosPorOrdem: new Map([[10, { unidadeMedida: 'M2' }]]),
+    inicio: '2026-12-07',
+    fim: '2026-12-07',
+  })
+  assert.equal(r.porCentro[0].quantidades.length, 1)
+  assert.equal(r.porCentro[0].quantidades[0].unidade, 'METRO QUADRADO')
+  assert.ok(Math.abs(r.porCentro[0].quantidades[0].total - 221.4) < 1e-9)
+})
