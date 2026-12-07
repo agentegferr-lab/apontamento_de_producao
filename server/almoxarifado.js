@@ -393,7 +393,7 @@ export const almoxarifado = {
   contagem(contagens, { responsavel = null, registradoPor = null } = {}, agora = new Date()) {
     if (!Array.isArray(contagens) || contagens.length === 0) throw new AppError('Nenhum item contado.', 400)
     const ajustes = []
-    for (const { itemId, contado } of contagens) {
+    for (const { itemId, contado, motivo } of contagens) {
       const item = buscarItem(itemId)
       let t = String(contado ?? '').trim()
       if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
@@ -412,7 +412,7 @@ export const almoxarifado = {
         saldoAntes: saldo,
         colaborador: responsavel,
         registradoPor: texto(registradoPor, 120) || null,
-        motivo: 'Contagem',
+        motivo: texto(motivo) || 'Contagem',
         em: agora.toISOString(),
       }
       movimentos.push(movimento)

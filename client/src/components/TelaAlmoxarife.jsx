@@ -6,7 +6,7 @@ const ABAS = [
   ['alertas', 'Alertas e compras'],
   ['entrada', 'Entrada / perda'],
   ['contagem', 'Contagem'],
-  ['itens', 'Itens'],
+  ['itens', 'Itens e estoque'],
   ['movimentos', 'Movimentos'],
   ['etiquetas', 'Etiquetas'],
 ]
@@ -385,7 +385,9 @@ function AbaContagem({ itens, categorias, onMudou }) {
   )
 }
 
-const VAZIO = { nome: '', categoria: '', unidade: 'un', prateleira: '', minimo: '', codigoNomus: '', conversaoNomus: '' }
+const VAZIO = { nome: '', categoria: '', unidade: 'un', prateleira: '', minimo: '', codigoNomus: '', conversaoNomus: '', estoque: '' }
+
+const textoEstoque = (saldo) => String(saldo).replace('.', ',')
 
 function AbaItens({ itens, categorias, onMudou }) {
   const [busca, setBusca] = useState('')
@@ -398,7 +400,7 @@ function AbaItens({ itens, categorias, onMudou }) {
   function editar(i) {
     setEditando(i)
     setAviso(null)
-    setF(i === 'novo' ? { ...VAZIO, categoria: categorias[0] } : { nome: i.nome, categoria: i.categoria, unidade: i.unidade, prateleira: i.prateleira ?? '', minimo: i.minimo ?? '', codigoNomus: i.codigoNomus ?? '', conversaoNomus: i.conversaoNomus ?? '' })
+    setF(i === 'novo' ? { ...VAZIO, categoria: categorias[0] } : { nome: i.nome, categoria: i.categoria, unidade: i.unidade, prateleira: i.prateleira ?? '', minimo: i.minimo ?? '', codigoNomus: i.codigoNomus ?? '', conversaoNomus: i.conversaoNomus ?? '', estoque: textoEstoque(i.saldo) })
   }
   const mudar = (k) => (e) => setF((a) => ({ ...a, [k]: e.target.value }))
 
@@ -406,13 +408,24 @@ function AbaItens({ itens, categorias, onMudou }) {
     e.preventDefault()
     setOcupado(true)
     setAviso(null)
+    const { estoque, ...cadastro } = f
+    const novo = editando === 'novo'
+    // Estoque so e gravado se foi mexido: vira um movimento de ajuste, que fica no historico.
+    const mudouEstoque = estoque.trim() !== '' && estoque !== (novo ? '' : textoEstoque(editando.saldo))
+    let salvo = null
     try {
-      const salvo = editando === 'novo' ? await api.almox.criarItem(f) : await api.almox.salvarItem(editando.id, f)
-      setAviso({ tipo: 'ok', texto: `${salvo.nome} salvo (${salvo.codigo}).` })
+      salvo = novo ? await api.almox.criarItem(cadastro) : await api.almox.salvarItem(editando.id, cadastro)
+      if (mudouEstoque) await api.almox.contagem([{ itemId: salvo.id, contado: estoque, motivo: 'Ajuste manual' }])
+      setAviso({ tipo: 'ok', texto: `${salvo.nome} salvo (${salvo.codigo}).${mudouEstoque ? ` Estoque agora: ${estoque} ${salvo.unidade}.` : ''}` })
       setEditando(null)
       onMudou()
     } catch (err) {
       setAviso({ tipo: 'erro', texto: err.message })
+      // Cadastro gravou e o ajuste falhou: segue editando o mesmo item (nao cria outro).
+      if (salvo) {
+        setEditando(salvo)
+        onMudou()
+      }
     } finally {
       setOcupado(false)
     }
@@ -439,6 +452,10 @@ function AbaItens({ itens, categorias, onMudou }) {
         <form className="entregas__painel eps__form" onSubmit={salvar}>
           <h2 className="entregas__painel-titulo">{editando === 'novo' ? 'Novo item' : `${editando.codigo} · ${editando.nome}`}</h2>
           <div className="rnc__grade">
+            <label className="rnc__campo rnc__campo--largo">
+              <span>Estoque atual ({f.unidade || 'unidade'})</span>
+              <input className="modal__campo" value={f.estoque} onChange={(e) => setF((a) => ({ ...a, estoque: e.target.value.replace(/\./g, ',').replace(/[^\d,]/g, '') }))} inputMode="decimal" />
+            </label>
             <label className="rnc__campo rnc__campo--largo">
               <span>Nome</span>
               <input className="modal__campo" value={f.nome} onChange={mudar('nome')} required />
@@ -499,6 +516,7 @@ function AbaItens({ itens, categorias, onMudou }) {
             <table className="relatorio-producao__tabela">
               <thead>
                 <tr>
+                  <th />
                   <th>Código</th>
                   <th>Item</th>
                   <th>Categoria</th>
@@ -511,6 +529,11 @@ function AbaItens({ itens, categorias, onMudou }) {
               <tbody>
                 {visiveis.map((i) => (
                   <tr key={i.id} className="rnc__linha" onClick={() => editar(i)}>
+                    <td>
+                      <button type="button" className="botao botao--neutro eps__cancelar" onClick={() => editar(i)} aria-label={`Editar ${i.nome}`}>
+                        Editar
+                      </button>
+                    </td>
                     <td>
                       <button type="button" className="rnc__numero" onClick={() => editar(i)}>
                         {i.codigo}
