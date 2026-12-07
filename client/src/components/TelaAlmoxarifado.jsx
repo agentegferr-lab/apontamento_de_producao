@@ -15,7 +15,6 @@ const ICONE = {
   devolver: 'M12 20V8M7 13l5-5 5 5M5 4h14',
   consultar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM16.5 16.5L21 21',
   almox: 'M3 9l9-5 9 5v10H3zM9 19v-6h6v6',
-  cadeado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3',
   ok: 'M5 12.5l4.5 4.5L19 7',
   voltar: 'M15 6l-6 6 6 6',
 }
@@ -93,47 +92,33 @@ function EscolherItem({ itens, categorias, onEscolher, somenteConsulta }) {
   )
 }
 
-/** Entrada do responsavel: nome (vai em cada movimento) e a senha propria do almoxarifado. */
+/** Identificacao do responsavel: so o nome, que vai em cada movimento. */
 function EntrarAlmox({ onEntrou }) {
   const [nome, setNome] = useState('')
-  const [senha, setSenha] = useState('')
   const [erro, setErro] = useState(null)
-  const [ocupado, setOcupado] = useState(false)
 
-  async function entrar(e) {
+  function entrar(e) {
     e.preventDefault()
     if (!nome.trim()) return setErro('Informe seu nome.')
-    setOcupado(true)
-    setErro(null)
-    try {
-      await api.almox.entrar(nome, senha)
-      onEntrou()
-    } catch (err) {
-      setErro(err.message)
-    } finally {
-      setOcupado(false)
-    }
+    api.almox.entrar(nome)
+    onEntrou()
   }
 
   return (
     <main className="leitura almox">
       <h1 className="leitura__titulo">ALMOXARIFADO</h1>
-      <p className="leitura__subtitulo">Acesso só do responsável pelo almoxarifado.</p>
+      <p className="leitura__subtitulo">Informe seu nome para registrar os movimentos.</p>
       <form className="entregas__painel eps__form almox__login" onSubmit={entrar}>
         <span className="leitura__icone almox__login-icone">
-          <Icone d={ICONE.cadeado} />
+          <Icone d={ICONE.cracha} />
         </span>
         <label className="rnc__campo">
           <span>Seu nome</span>
           <input className="modal__campo" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" autoFocus />
         </label>
-        <label className="rnc__campo">
-          <span>Senha do almoxarifado</span>
-          <input className="modal__campo" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
-        </label>
         {erro && <p className="aviso aviso--erro">{erro}</p>}
-        <button type="submit" className="botao botao--iniciar" disabled={ocupado}>
-          {ocupado ? 'Entrando...' : 'ENTRAR'}
+        <button type="submit" className="botao botao--iniciar">
+          ENTRAR
         </button>
       </form>
     </main>
@@ -141,7 +126,7 @@ function EntrarAlmox({ onEntrou }) {
 }
 
 /**
- * Almoxarifado, operado so pelo responsavel (senha propria, conferida no servidor). Na saida e
+ * Almoxarifado, operado pelo responsavel (identificado pelo nome, sem senha). Na saida e
  * na devolucao ele bipa o cracha de quem recebe ou devolve, escolhe o item (etiqueta ou busca),
  * a quantidade e, na saida, a OS (opcional). A area do almoxarife (alertas, entrada, contagem,
  * cadastro) fica no botao de baixo.
@@ -167,14 +152,7 @@ function Almoxarifado({ responsavel, onSair }) {
   const [areaAlmoxarife, setAreaAlmoxarife] = useState(false)
   const refQtd = useRef(null)
 
-  // Senha trocada no servidor (ou sessao invalida): volta pra tela de entrada.
-  const tratarErro = useCallback(
-    (e) => {
-      if (e.status === 401) onSair()
-      else setAviso({ tipo: 'erro', texto: e.message })
-    },
-    [onSair],
-  )
+  const tratarErro = useCallback((e) => setAviso({ tipo: 'erro', texto: e.message }), [])
 
   const carregar = useCallback(() => {
     api.almox.itens().then(setDados).catch(tratarErro)

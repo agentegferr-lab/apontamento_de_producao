@@ -6,7 +6,6 @@ import { nomus, NomusError, ultimaAtualizacao, forcarAtualizacao } from './nomus
 import { resolverOperacao, ResolucaoError } from './resolver.js'
 import { andamento, PRODUZINDO, PAUSADO } from './andamento.js'
 import PDFDocument from 'pdfkit'
-import crypto from 'node:crypto'
 import { montarKanban } from './kanban.js'
 import { montarRelatorioProducao } from './relatorioProducao.js'
 import { somarLancamentosManuais } from './lancamentosManuais.js'
@@ -24,7 +23,6 @@ import { AppError, asyncRoute } from './erros.js'
 import { caminhoes } from './caminhoes.js'
 import { eps, resumirEps, tipoPorId } from './eps.js'
 import { almoxarifado } from './almoxarifado.js'
-import { limparSenha } from './senha.js'
 import { gerarPdfEtiquetas } from './almoxarifadoPdf.js'
 import * as formularioRnc from './rnc.js'
 import { gerarPdfRnc } from './rncPdf.js'
@@ -1055,50 +1053,10 @@ app.delete(
 )
 
 // --- Almoxarifado -------------------------------------------------------------------------
-// Estoque proprio do app (ver server/almoxarifado.js), operado so pelo responsavel. A senha
-// e conferida AQUI no servidor (nao so na tela): sem ela, nenhuma rota /api/almox responde.
-// Defina ALMOX_SENHA no ambiente; sem ela vale a senha padrao abaixo (troque no deploy).
-const SENHA_ALMOX_PADRAO = 'Almox@gferro'
-const SENHA_ALMOX = limparSenha(process.env.ALMOX_SENHA) || SENHA_ALMOX_PADRAO
-if (SENHA_ALMOX === SENHA_ALMOX_PADRAO) console.warn('[almoxarifado] ALMOX_SENHA nao definida: usando a senha padrao. Defina no ambiente do servidor.')
-// So o tamanho, nunca a senha: ajuda a ver no log se o painel cortou ou alterou o valor.
-else console.log(`[almoxarifado] senha lida de ALMOX_SENHA (${SENHA_ALMOX.length} caracteres)`)
-
-function senhaAlmoxConfere(tentativa) {
-  const a = crypto.createHash('sha256').update(limparSenha(tentativa)).digest()
-  const b = crypto.createHash('sha256').update(SENHA_ALMOX).digest()
-  return crypto.timingSafeEqual(a, b)
-}
-
-// Freio contra tentativa e erro: depois de 5 senhas erradas seguidas, espera 1 minuto.
-let errosSenhaAlmox = { quantos: 0, ate: 0 }
-
-app.post(
-  '/api/almox/login',
-  asyncRoute(async (req, res) => {
-    if (Date.now() < errosSenhaAlmox.ate) throw new AppError('Muitas tentativas. Espere 1 minuto e tente de novo.', 429, 'ALMOX_BLOQUEADO')
-    if (!senhaAlmoxConfere(req.body?.senha)) {
-      errosSenhaAlmox.quantos += 1
-      if (errosSenhaAlmox.quantos >= 5) errosSenhaAlmox = { quantos: 0, ate: Date.now() + 60_000 }
-      throw new AppError('Senha do almoxarifado incorreta.', 401, 'ALMOX_SENHA_ERRADA')
-    }
-    errosSenhaAlmox = { quantos: 0, ate: 0 }
-    if (!String(req.body?.nome ?? '').trim()) throw new AppError('Informe seu nome.', 400)
-    res.status(204).end()
-  }),
-)
-
+// Estoque proprio do app (ver server/almoxarifado.js). Sem senha: a tela so pede o nome do
+// responsavel, que vai no cabecalho e fica registrado nos movimentos.
 app.use('/api/almox', (req, _res, next) => {
-  // Vem codificada: cabecalho HTTP nao leva acento nem outros caracteres fora do ASCII.
-  let senha = req.get('X-Almox-Senha') ?? ''
-  try {
-    senha = decodeURIComponent(senha)
-  } catch {
-    // valor cru com % solto: compara como veio
-  }
-  if (!senhaAlmoxConfere(senha)) {
-    return next(new AppError('Acesso restrito ao responsável pelo almoxarifado.', 401, 'ALMOX_SEM_ACESSO'))
-  }
+  // Vem codificado: cabecalho HTTP nao leva acento nem outros caracteres fora do ASCII.
   try {
     req.almoxResponsavel = decodeURIComponent(req.get('X-Almox-Responsavel') ?? '').trim().slice(0, 120) || null
   } catch {

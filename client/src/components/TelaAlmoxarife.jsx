@@ -695,7 +695,7 @@ function AbaEtiquetas({ itens, categorias }) {
   )
 }
 
-/** Area do almoxarife (atras da senha de admin): alertas, entrada, contagem, cadastro, historico, etiquetas. */
+/** Area do almoxarife: alertas, entrada, contagem, cadastro, historico, etiquetas. */
 export default function TelaAlmoxarife({ dados, onMudou, onVoltar }) {
   const [aba, setAba] = useState('alertas')
   const [entradaDe, setEntradaDe] = useState(null)
