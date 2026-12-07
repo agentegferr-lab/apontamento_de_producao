@@ -24,6 +24,7 @@ import { AppError, asyncRoute } from './erros.js'
 import { caminhoes } from './caminhoes.js'
 import { eps, resumirEps, tipoPorId } from './eps.js'
 import { almoxarifado } from './almoxarifado.js'
+import { limparSenha } from './senha.js'
 import { gerarPdfEtiquetas } from './almoxarifadoPdf.js'
 import * as formularioRnc from './rnc.js'
 import { gerarPdfRnc } from './rncPdf.js'
@@ -1058,11 +1059,13 @@ app.delete(
 // e conferida AQUI no servidor (nao so na tela): sem ela, nenhuma rota /api/almox responde.
 // Defina ALMOX_SENHA no ambiente; sem ela vale a senha padrao abaixo (troque no deploy).
 const SENHA_ALMOX_PADRAO = 'Almox@gferro'
-const SENHA_ALMOX = process.env.ALMOX_SENHA?.trim() || SENHA_ALMOX_PADRAO
+const SENHA_ALMOX = limparSenha(process.env.ALMOX_SENHA) || SENHA_ALMOX_PADRAO
 if (SENHA_ALMOX === SENHA_ALMOX_PADRAO) console.warn('[almoxarifado] ALMOX_SENHA nao definida: usando a senha padrao. Defina no ambiente do servidor.')
+// So o tamanho, nunca a senha: ajuda a ver no log se o painel cortou ou alterou o valor.
+else console.log(`[almoxarifado] senha lida de ALMOX_SENHA (${SENHA_ALMOX.length} caracteres)`)
 
 function senhaAlmoxConfere(tentativa) {
-  const a = crypto.createHash('sha256').update(String(tentativa ?? '')).digest()
+  const a = crypto.createHash('sha256').update(limparSenha(tentativa)).digest()
   const b = crypto.createHash('sha256').update(SENHA_ALMOX).digest()
   return crypto.timingSafeEqual(a, b)
 }
@@ -1086,7 +1089,14 @@ app.post(
 )
 
 app.use('/api/almox', (req, _res, next) => {
-  if (!senhaAlmoxConfere(req.get('X-Almox-Senha'))) {
+  // Vem codificada: cabecalho HTTP nao leva acento nem outros caracteres fora do ASCII.
+  let senha = req.get('X-Almox-Senha') ?? ''
+  try {
+    senha = decodeURIComponent(senha)
+  } catch {
+    // valor cru com % solto: compara como veio
+  }
+  if (!senhaAlmoxConfere(senha)) {
     return next(new AppError('Acesso restrito ao responsável pelo almoxarifado.', 401, 'ALMOX_SEM_ACESSO'))
   }
   try {

@@ -76,7 +76,7 @@ export function acessoAlmox() {
 }
 function cabecalhosAlmox() {
   const a = acessoAlmox()
-  return a ? { 'X-Almox-Senha': a.senha, 'X-Almox-Responsavel': encodeURIComponent(a.nome) } : {}
+  return a ? { 'X-Almox-Senha': encodeURIComponent(a.senha), 'X-Almox-Responsavel': encodeURIComponent(a.nome) } : {}
 }
 const almox = (caminho, opcoes = {}) => chamar(caminho, { ...opcoes, headers: { ...opcoes.headers, ...cabecalhosAlmox() } })
 
