@@ -239,7 +239,8 @@ async function varrerIncremental(chave, caminho) {
   // Registro que o proprio app acabou de gravar entrou no cache so com o que foi ENVIADO (sem a
   // unidade de medida, que quem preenche e o Nomus): nao conta como conhecido, pra versao do
   // Nomus tomar o lugar dele. Sem isso ele ficava fora das somas de m² ate a varredura completa.
-  const provisorio = (x) => x.provisorio === true || x.unidadeMedida === ''
+  // Producao sem unidade (vazia, null ou ausente) tambem: sao os gravados antes desta marca.
+  const provisorio = (x) => x.provisorio === true || (Number(x.quantidade) > 0 && !x.unidadeMedida)
   const conhecidos = new Set(anterior.filter((x) => !provisorio(x)).map((x) => x.id))
   const novos = []
   for (let pagina = 1; ; pagina++) {

@@ -102,6 +102,22 @@ test('apontamento gravado pelo app e trocado pela versao do Nomus (com a unidade
   assert.equal(meus[0].unidadeMedida, 'METRO QUADRADO')
 })
 
+test('registro antigo preso no cache sem unidade (null) tambem e trocado', async () => {
+  // Como ficou no servidor: sem a marca de provisorio e com unidadeMedida null.
+  const preso = (await nomus.apontamentos()).find((a) => a.id === 201)
+  await new Promise((r) => setTimeout(r, 100)) // termina a atualizacao que a leitura acima disparou
+  preso.unidadeMedida = null
+  let depois = []
+  for (let i = 0; i < 20 && !depois[0]?.unidadeMedida; i++) {
+    forcarAtualizacao(['apontamentos'])
+    await nomus.apontamentos()
+    await new Promise((r) => setTimeout(r, 100))
+    depois = (await nomus.apontamentos()).filter((a) => a.id === 201)
+  }
+  assert.equal(depois.length, 1)
+  assert.equal(depois[0].unidadeMedida, 'METRO QUADRADO')
+})
+
 test.after(() => {
   globalThis.fetch = realFetch
   fs.rmSync(pasta, { recursive: true, force: true })
