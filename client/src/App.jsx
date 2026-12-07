@@ -99,12 +99,6 @@ export default function App() {
     setPedindoSenha(true)
   }
 
-  function pedirSenhaParaRnc() {
-    setOrigemSenha('rnc')
-    setSenhaErrada(false)
-    setPedindoSenha(true)
-  }
-
   function pedirSenhaParaEps() {
     setOrigemSenha('eps')
     setSenhaErrada(false)
@@ -251,7 +245,7 @@ export default function App() {
       )}
       {tela === 'entregas' && <TelaEntregas adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaEntregas} />}
       {tela === 'eps' && <TelaEps adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaEps} />}
-      {tela === 'rnc' && <TelaRnc adminLiberado={adminLiberado} onPedirSenha={pedirSenhaParaRnc} />}
+      {tela === 'rnc' && <TelaRnc />}
       {tela === 'almox' && <TelaAlmoxarifado />}
       {tela === 'relatorio-producao' && <TelaRelatorioProducao />}
 
@@ -261,9 +255,7 @@ export default function App() {
           mensagem={
             origemSenha === 'entregas'
               ? 'Digite a senha para abrir o Cadastro de caminhões e motoristas.'
-              : origemSenha === 'rnc'
-                ? 'Digite a senha de administrador para acompanhar e tratar as não conformidades.'
-                : origemSenha === 'eps'
+              : origemSenha === 'eps'
                 ? 'Digite a senha de administrador para cancelar um lançamento de EPS.'
                 : origemSenha === 'cancelamento'
                 ? 'Digite a senha de administrador para cancelar apontamentos já gravados no Nomus.'

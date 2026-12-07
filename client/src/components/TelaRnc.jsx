@@ -61,12 +61,11 @@ const VAZIO = { codigoPedido: '', itemPedido: '', setorDeteccao: '', setorOrigem
 
 /**
  * Nao conformidade (formulario FQ-001). Esta tela e a ABERTURA, feita pelo operador: cracha,
- * numero do pedido (opcional), onde, o que, quanto, foto. A tratativa (lista e secoes 03 a 08) fica atras
- * da senha de administrador — ver TelaRncLista.jsx e TelaRncTratativa.jsx.
+ * numero do pedido (opcional), onde, o que, quanto, foto. A tratativa (lista e secoes 03 a 08) abre
+ * pelo botao "Acompanhar RNCs", sem senha — ver TelaRncLista.jsx e TelaRncTratativa.jsx.
  */
-export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
+export default function TelaRnc() {
   const [visao, setVisao] = useState('abrir') // 'abrir' | 'lista' | id da RNC em tratativa
-  const [querLista, setQuerLista] = useState(false) // pediu a lista e esta digitando a senha
   const [opcoes, setOpcoes] = useState(null)
   const [matricula, setMatricula] = useState('')
   const [f, setF] = useState(VAZIO)
@@ -83,19 +82,6 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
   useEffect(() => {
     api.rnc.opcoes().then(setOpcoes).catch((e) => setAviso({ tipo: 'erro', texto: e.message }))
   }, [])
-
-  useEffect(() => {
-    if (querLista && adminLiberado) {
-      setQuerLista(false)
-      setVisao('lista')
-    }
-  }, [querLista, adminLiberado])
-
-  function abrirLista() {
-    if (adminLiberado) return setVisao('lista')
-    setQuerLista(true)
-    onPedirSenha?.()
-  }
 
   async function buscarPedido() {
     const numero = f.codigoPedido.trim()
@@ -311,7 +297,7 @@ export default function TelaRnc({ adminLiberado = false, onPedirSenha }) {
           <Icone d={ICONES.problema} />
           {ocupado ? 'ENVIANDO...' : 'ABRIR NÃO CONFORMIDADE'}
         </button>
-        <button type="button" className="botao botao--neutro eps__ver-relatorio" onClick={abrirLista} disabled={ocupado}>
+        <button type="button" className="botao botao--neutro eps__ver-relatorio" onClick={() => setVisao('lista')} disabled={ocupado}>
           <Icone d={ICONES.texto} />
           ACOMPANHAR RNCs
         </button>
