@@ -120,7 +120,24 @@ function carregar() {
   }
 }
 
+// Historico zerado a pedido em 07/12/2026 (eram os lancamentos de teste da implantacao): os
+// movimentos feitos ate este instante saem e os saldos voltam a zero; itens e minimos ficam.
+// So apaga o que e anterior ao corte, entao pode rodar em toda subida sem tocar no que veio depois.
+const CORTE_ZERAGEM = '2026-12-07T14:25:24.000Z'
+
+function zerarHistoricoAntigo() {
+  const ficam = movimentos.filter((m) => !(m.em <= CORTE_ZERAGEM))
+  const saem = movimentos.length - ficam.length
+  if (!saem) return
+  // Copia do arquivo inteiro antes de apagar. Se a copia falhar, o servidor para sem apagar nada.
+  fs.copyFileSync(ARQUIVO, `${ARQUIVO}.antes-de-zerar-2026-12-07`)
+  movimentos = ficam
+  gravar()
+  console.log(`[almoxarifado] historico zerado: ${saem} movimento(s) removido(s), copia em ${ARQUIVO}.antes-de-zerar-2026-12-07`)
+}
+
 carregar()
+zerarHistoricoAntigo()
 
 // --- Calculos puros (testaveis sem arquivo) ----------------------------------------------
 

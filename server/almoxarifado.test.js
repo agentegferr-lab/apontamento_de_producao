@@ -183,3 +183,17 @@ test('arquivo que ja existia recebe os minimos uma vez, sem sobrescrever o que o
   const b = (await import('./almoxarifado.js?existente2')).almoxarifado
   assert.equal(b.listarItens({ todos: true }).find((i) => i.codigo === 'BOB-002').minimo, null)
 })
+
+test('zeragem de 07/12: apaga so o que e anterior ao corte, guarda copia e mantem os minimos', async () => {
+  const arquivo = path.join(pasta, 'zerar.json')
+  const itemVelho = { id: 'i1', codigo: 'BOB-001', nome: 'Bobina', categoria: 'Bobinas', unidade: 'bobina', minimo: 2, ativo: true }
+  const mov = (id, em, delta) => ({ id, itemId: 'i1', tipo: 'ENTRADA', quantidade: delta, delta, em })
+  const conteudo = JSON.stringify({ itens: [itemVelho], movimentos: [mov('m1', '2026-12-04T10:00:00.000Z', 9), mov('m2', '2026-12-07T15:00:00.000Z', 3)], migracoes: ['minimos-2026-12-04'] })
+  fs.writeFileSync(arquivo, conteudo)
+  process.env.ARQUIVO_ALMOXARIFADO = arquivo
+  const a = (await import('./almoxarifado.js?zerar')).almoxarifado
+  const [i] = a.listarItens({ todos: true })
+  assert.deepEqual([i.saldo, i.minimo], [3, 2])
+  assert.equal(fs.readFileSync(`${arquivo}.antes-de-zerar-2026-12-07`, 'utf8'), conteudo)
+  assert.deepEqual(JSON.parse(fs.readFileSync(arquivo, 'utf8')).movimentos.map((m) => m.id), ['m2'])
+})
