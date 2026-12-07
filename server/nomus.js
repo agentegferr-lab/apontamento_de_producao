@@ -236,7 +236,11 @@ async function varrerIncremental(chave, caminho) {
     return { __comMeta: true, valor: await requisitarPaginado(caminho), completoEm: Date.now() }
   }
 
-  const conhecidos = new Set(anterior.map((x) => x.id))
+  // Registro que o proprio app acabou de gravar entrou no cache so com o que foi ENVIADO (sem a
+  // unidade de medida, que quem preenche e o Nomus): nao conta como conhecido, pra versao do
+  // Nomus tomar o lugar dele. Sem isso ele ficava fora das somas de m² ate a varredura completa.
+  const provisorio = (x) => x.provisorio === true || x.unidadeMedida === ''
+  const conhecidos = new Set(anterior.filter((x) => !provisorio(x)).map((x) => x.id))
   const novos = []
   for (let pagina = 1; ; pagina++) {
     if (pagina > 1) await dormir(300)
@@ -250,7 +254,9 @@ async function varrerIncremental(chave, caminho) {
     }
     if (dados.length < 50 || todosConhecidos) break
   }
-  return { __comMeta: true, valor: novos.length ? [...novos, ...anterior] : anterior, completoEm: atual.completoEm }
+  const chegaram = new Set(novos.map((x) => x.id))
+  const mantidos = anterior.filter((x) => !chegaram.has(x.id))
+  return { __comMeta: true, valor: novos.length ? [...novos, ...mantidos] : anterior, completoEm: atual.completoEm }
 }
 
 // --- Cache para dados de cadastro e para o roteiro/apontamentos completos -----------
@@ -605,7 +611,7 @@ export const nomus = {
     // lista de verdade chega por stale-while-revalidate.
     const atual = cache.get('apontamentos')
     if (atual && Array.isArray(atual.valor)) {
-      const registro = { ...payload, ...(criado && typeof criado === 'object' ? criado : {}) }
+      const registro = { ...payload, ...(criado && typeof criado === 'object' ? criado : {}), provisorio: true }
       cache.set('apontamentos', { ...atual, valor: [...atual.valor, registro], expiraEm: 0, proximaTentativaEm: 0 })
     } else {
       cache.delete('apontamentos')

@@ -31,18 +31,14 @@ function numeroBr(texto) {
 const SEM_CENTRO = 'Sem centro de trabalho'
 
 /**
- * @param pedidosPorOrdem  Map idOrdem -> {valorTotal, ...} (ver server/pedidos.js). O Nomus so
- *                         da o valor do PEDIDO INTEIRO, nao por etapa/centro de trabalho — pra
- *                         estimar quanto cada apontamento "valeu", rateamos esse valor
- *                         proporcionalmente a quantidade produzida: dentre tudo que a OS
- *                         apontou no periodo (somando TODOS os centros/etapas), a fatia de
- *                         cada apontamento e (quantidade dele / quantidade total da OS no
- *                         periodo) do valor do pedido. Isso garante que somar o valor de
- *                         Corte + Pintura + Colagem... de uma mesma OS da exatamente o valor
- *                         do pedido, sem inflar (dividir pela quantidade NOMINAL da OS, ao
- *                         inves da somada no periodo, faria cada centro herdar quase o valor
- *                         CHEIO, ja que a peca inteira passa por cada etapa). E uma ESTIMATIVA,
- *                         nao um valor exato do Nomus (que nao rateia por etapa).
+ * @param pedidosPorOrdem  Map idOrdem -> {valorTotal, idPedido, ...} (ver server/pedidos.js). O
+ *                         Nomus so da o valor do PEDIDO INTEIRO, nao por OS/etapa/centro — pra
+ *                         estimar quanto cada apontamento "valeu", rateamos esse valor pela
+ *                         quantidade: dentre tudo que o PEDIDO apontou no periodo (todas as OS,
+ *                         centros e etapas), a fatia de cada apontamento e (quantidade dele /
+ *                         quantidade total do pedido no periodo). Assim cada pedido entra UMA
+ *                         vez no total, mesmo com varias OS (ratear por OS contava o pedido
+ *                         inteiro em cada uma). E uma ESTIMATIVA, nao um valor exato do Nomus.
  */
 export function montarRelatorioProducao({ operacoes, apontamentos, funcionarios = [], pedidosPorOrdem = new Map(), inicio, fim }) {
   const porOperacao = new Map(operacoes.map((o) => [Number(o.id), o]))
@@ -56,15 +52,16 @@ export function montarRelatorioProducao({ operacoes, apontamentos, funcionarios 
     return chave >= inicio && chave <= fim
   })
 
-  // Base do rateio: quanto cada OS produziu no periodo, somando TODOS os centros/etapas —
-  // precisa vir pronto antes do loop principal, que ja consome esse total por apontamento.
-  const quantidadePorOrdemNoPeriodo = new Map()
+  // Base do rateio: quanto cada PEDIDO produziu no periodo, somando todas as OS, centros e
+  // etapas — precisa vir pronto antes do loop principal. Sem o pedido identificado, vale a OS.
+  const chaveRateio = (idOrdem) => pedidosPorOrdem.get(Number(idOrdem))?.idPedido ?? `os:${idOrdem}`
+  const quantidadeNoPeriodo = new Map()
   for (const apt of doPeriodo) {
     const op = porOperacao.get(Number(apt.idOperacaoOrdem))
     const idOrdem = op?.idOrdem
     const quantidade = Number(apt.quantidade) || 0
     if (idOrdem == null || quantidade <= 0) continue
-    quantidadePorOrdemNoPeriodo.set(idOrdem, (quantidadePorOrdemNoPeriodo.get(idOrdem) ?? 0) + quantidade)
+    quantidadeNoPeriodo.set(chaveRateio(idOrdem), (quantidadeNoPeriodo.get(chaveRateio(idOrdem)) ?? 0) + quantidade)
   }
 
   const porCentro = new Map()
@@ -81,11 +78,9 @@ export function montarRelatorioProducao({ operacoes, apontamentos, funcionarios 
 
     const idOrdem = op?.idOrdem ?? null
     const valorTotalPedido = idOrdem != null ? numeroBr(pedidosPorOrdem.get(Number(idOrdem))?.valorTotal) : null
-    const quantidadeOrdemNoPeriodo = idOrdem != null ? quantidadePorOrdemNoPeriodo.get(idOrdem) : null
+    const baseRateio = idOrdem != null ? quantidadeNoPeriodo.get(chaveRateio(idOrdem)) : null
     const valorProduzido =
-      quantidade > 0 && valorTotalPedido != null && quantidadeOrdemNoPeriodo > 0
-        ? (valorTotalPedido * quantidade) / quantidadeOrdemNoPeriodo
-        : null
+      quantidade > 0 && valorTotalPedido != null && baseRateio > 0 ? (valorTotalPedido * quantidade) / baseRateio : null
 
     if (!porCentro.has(centro)) {
       porCentro.set(centro, { centro, quantidadePorUnidade: new Map(), ordens: new Set(), dias: new Set(), apontamentos: 0, tempoMs: 0, valorProduzido: 0 })

@@ -202,3 +202,21 @@ test('dias trabalhados: conta os dias distintos com apontamento em cada centro',
   assert.equal(r.porCentro.find((c) => c.centro === 'CORTE').dias, 3) // 27, 28 e 30 (dois apontamentos no 27 contam 1 dia)
   assert.equal(r.porCentro.find((c) => c.centro === 'PINTURA').dias, 1)
 })
+
+test('pedido com duas OS entra uma vez so no valor total', () => {
+  const operacoes = [
+    { id: 1, idOrdem: 10, nomeOrdem: 'OS A', centroTrabalhoPlanejado: 'EXPEDIÇÃO' },
+    { id: 2, idOrdem: 11, nomeOrdem: 'OS B', centroTrabalhoPlanejado: 'EXPEDIÇÃO' },
+  ]
+  const apontamento = (id, idOperacaoOrdem, quantidade) => ({ id, idOperacaoOrdem, quantidade, unidadeMedida: 'METRO QUADRADO', dataHoraInicial: '07/12/2026 08:00:00', dataHoraFinal: '07/12/2026 09:00:00' })
+  const pedido = { idPedido: 99, pedido: 'PD 1', valorTotal: '1.000,00' }
+  const r = montarRelatorioProducao({
+    operacoes,
+    apontamentos: [apontamento(1, 1, 60), apontamento(2, 2, 40)],
+    pedidosPorOrdem: new Map([[10, pedido], [11, pedido]]),
+    inicio: '2026-12-07',
+    fim: '2026-12-07',
+  })
+  assert.equal(r.porCentro[0].valorProduzido, 1000)
+  assert.deepEqual(r.detalhado.map((d) => d.valorProduzido).sort((a, b) => a - b), [400, 600])
+})

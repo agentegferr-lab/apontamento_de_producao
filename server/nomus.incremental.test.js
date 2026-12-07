@@ -21,15 +21,17 @@ let ids = Array.from({ length: 120 }, (_, i) => 120 - i)
 let paginasPedidas = []
 let falhasDeRedeRestantes = 0
 const realFetch = globalThis.fetch
-globalThis.fetch = async (url) => {
+let unidadeDoNomus // o Nomus preenche a unidade sozinho; o POST nao leva
+globalThis.fetch = async (url, opcoes) => {
   const u = new URL(url)
+  if (opcoes?.method === 'POST') return new Response(JSON.stringify({ id: 201 }), { status: 201, headers: { 'Content-Type': 'application/json' } })
   const pagina = Number(u.searchParams.get('pagina') ?? 1)
   if (falhasDeRedeRestantes > 0) {
     falhasDeRedeRestantes--
     throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } })
   }
   paginasPedidas.push(pagina)
-  const fatia = ids.slice((pagina - 1) * 50, pagina * 50).map((id) => ({ id }))
+  const fatia = ids.slice((pagina - 1) * 50, pagina * 50).map((id) => (id === 201 ? { id, quantidade: 50, unidadeMedida: unidadeDoNomus } : { id }))
   return new Response(JSON.stringify(fatia), { status: 200, headers: { 'Content-Type': 'application/json' } })
 }
 
@@ -84,6 +86,20 @@ test('queda de conexao no meio da varredura e tentada de novo em vez de derrubar
   await new Promise((r) => setTimeout(r, 50))
   const lista = await nomus.apontamentos()
   assert.equal(lista[0].id, 200)
+})
+
+test('apontamento gravado pelo app e trocado pela versao do Nomus (com a unidade), sem duplicar', async () => {
+  await nomus.criarApontamento({ quantidade: 50, unidadeMedida: '' })
+  ids = [201, ...ids]
+  unidadeDoNomus = 'METRO QUADRADO'
+  paginasPedidas = []
+  await nomus.apontamentos() // devolve o provisorio na hora e atualiza em fundo
+  await esperarAte(() => paginasPedidas.length >= 2)
+  await new Promise((r) => setTimeout(r, 50))
+  const lista = await nomus.apontamentos()
+  const meus = lista.filter((a) => a.id === 201)
+  assert.equal(meus.length, 1)
+  assert.equal(meus[0].unidadeMedida, 'METRO QUADRADO')
 })
 
 test.after(() => {
