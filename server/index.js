@@ -6,7 +6,7 @@ import { nomus, NomusError, ultimaAtualizacao, forcarAtualizacao } from './nomus
 import { resolverOperacao, ResolucaoError } from './resolver.js'
 import { andamento, PRODUZINDO, PAUSADO } from './andamento.js'
 import PDFDocument from 'pdfkit'
-import { montarKanban } from './kanban.js'
+import { montarKanban, semRoteiro } from './kanban.js'
 import { montarRelatorioProducao } from './relatorioProducao.js'
 import { somarLancamentosManuais } from './lancamentosManuais.js'
 import { gerarPdfRelatorioProducao } from './relatorioProducaoPdf.js'
@@ -731,8 +731,9 @@ function dataDeAtualizacaoDoQuadro() {
 
 app.get(
   '/api/kanban',
-  asyncRoute(async (_req, res) => {
-    const quadro = await montarQuadroAtual()
+  asyncRoute(async (req, res) => {
+    const completo = await montarQuadroAtual()
+    const quadro = req.query.etapas === '1' ? completo : semRoteiro(completo)
     res.json({ ...quadro, atualizadoEm: dataDeAtualizacaoDoQuadro().toISOString() })
   }),
 )
@@ -753,7 +754,7 @@ app.post(
     forcarAtualizacao(['operacoes:todas', 'apontamentos'])
     forcarOrdensRecentes()
     invalidarQuadro()
-    const quadro = await montarQuadroAtual()
+    const quadro = semRoteiro(await montarQuadroAtual())
     res.json({ ...quadro, atualizadoEm: dataDeAtualizacaoDoQuadro().toISOString() })
   }),
 )

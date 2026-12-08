@@ -114,6 +114,17 @@ export function ordenarColunas(operacoes) {
   return [...normais, ...porUltimo]
 }
 
+/** Quadro sem o roteiro de cada card: o que vai para os terminais, que o consultam a cada 30s. */
+export function semRoteiro(quadro) {
+  const limpar = ({ etapas, ...card }) => card
+  return {
+    ...quadro,
+    colunas: quadro.colunas.map((c) => ({ ...c, cards: c.cards.map(limpar) })),
+    filaAguardando: quadro.filaAguardando.map(limpar),
+    concluidos: quadro.concluidos.map(limpar),
+  }
+}
+
 /**
  * @param pedidosPorOrdem  Map idOrdem -> {pedido, cliente}. Vem de outros dois endpoints do
  *                         Nomus (ver pedidos.js); vazio quando indisponivel, e o card so
@@ -232,6 +243,12 @@ export function montarKanban({
       tempoGravadoMs: tempoPorOrdem.get(idOrdem) ?? 0,
       etapasConcluidas,
       totalEtapas: roteiro.length,
+      // Roteiro inteiro, na ordem: a intranet mostra o que ja foi feito em cada setor (so vai com ?etapas=1).
+      etapas: roteiro.map((op) => ({
+        coluna: colunaDaOperacao(op),
+        feita: apontadas.has(Number(op.id)),
+        aberta: andamentoPorOperacao.has(Number(op.id)),
+      })),
     }
 
     // OS que nunca teve NENHUMA etapa iniciada (nem apontada, nem em andamento) vai pra

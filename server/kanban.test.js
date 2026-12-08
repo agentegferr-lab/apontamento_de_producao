@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { montarKanban, ordenarColunas, nomeCentro, STATUS, parseDataNomus, colunaDaOperacao, COLUNA_CORTE_FORRO } from './kanban.js'
+import { montarKanban, semRoteiro, ordenarColunas, nomeCentro, STATUS, parseDataNomus, colunaDaOperacao, COLUNA_CORTE_FORRO } from './kanban.js'
 
 test('parseDataNomus le DD/MM/YYYY sem inverter dia e mes (Date.parse faria isso errado)', () => {
   // 03/07/2026 e 3 de julho. Date.parse, dependendo do motor, poderia ler como 7 de marco
@@ -301,4 +301,23 @@ test('CORTE/FORRO fica antes da PINTURA mesmo quando ha produto que pinta na ope
   assert.ok(colunas.indexOf('CORTE/FORRO') < colunas.indexOf('PINTURA'))
   assert.ok(colunas.indexOf('CORTE') < colunas.indexOf('CORTE/FORRO'))
   assert.equal(colunas.indexOf('PINTURA') + 1, colunas.indexOf('COLAGEM'))
+})
+
+test('card leva o roteiro inteiro, com o que ja foi feito e o que esta aberto', () => {
+  const k = montarKanban({
+    operacoes: [
+      { id: 2, idOrdem: 9, nomeOrdem: 'OS 9', operacao: '40', centroTrabalhoPlanejado: 'EXPEDIÇÃO' },
+      { id: 1, idOrdem: 9, nomeOrdem: 'OS 9', operacao: '15', centroTrabalhoPlanejado: 'CORTE' },
+    ],
+    apontamentos: [{ idOperacaoOrdem: 1 }],
+    emAndamento: [{ idOperacaoOrdem: 2 }],
+  })
+  const card = k.colunas.flatMap((c) => c.cards)[0]
+  assert.deepEqual(card.etapas, [
+    { coluna: COLUNA_CORTE_FORRO, feita: true, aberta: false },
+    { coluna: 'EXPEDIÇÃO', feita: false, aberta: true },
+  ])
+  const leve = semRoteiro(k).colunas.flatMap((c) => c.cards)[0]
+  assert.equal('etapas' in leve, false)
+  assert.equal(leve.nomeOrdem, 'OS 9')
 })
