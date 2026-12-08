@@ -53,6 +53,10 @@ let migracoes = [] // ajustes de cadastro ja aplicados neste arquivo (cada um ro
 // entram uma vez so e apenas onde o item ainda nao tem minimo: nao desfaz um ajuste do almoxarife.
 const MIGRACAO_MINIMOS = 'minimos-2026-12-04'
 
+// Tinta era controlada por caixa; a pedido, passou a kg (08/12/2026).
+const MIGRACAO_TINTAS_KG = 'tintas-kg-2026-12-08'
+export const KG_POR_CAIXA_DE_TINTA = 25
+
 function gravar() {
   fs.mkdirSync(path.dirname(ARQUIVO), { recursive: true })
   fs.writeFileSync(`${ARQUIVO}.tmp`, JSON.stringify({ itens, movimentos, migracoes }, null, 2), 'utf8')
@@ -86,20 +90,6 @@ function carregar() {
     movimentos = Array.isArray(dados.movimentos) ? dados.movimentos : []
     migracoes = Array.isArray(dados.migracoes) ? dados.migracoes : []
     console.log(`[almoxarifado] ${itens.length} item(ns), ${movimentos.length} movimento(s)`)
-    if (!migracoes.includes(MIGRACAO_MINIMOS)) {
-      const doCatalogo = new Map(JSON.parse(fs.readFileSync(CATALOGO, 'utf8')).map((c) => [c.codigo, c]))
-      let n = 0
-      for (const item of itens) {
-        const m = doCatalogo.get(item.codigo)?.minimo
-        if (item.minimo == null && m != null) {
-          item.minimo = m
-          n += 1
-        }
-      }
-      migracoes.push(MIGRACAO_MINIMOS)
-      gravar()
-      console.log(`[almoxarifado] estoque minimo aplicado em ${n} item(ns)`)
-    }
   } catch (erro) {
     if (erro.code !== 'ENOENT') {
       // O historico de estoque nao pode ser sobrescrito por um arquivo vazio.
@@ -114,7 +104,7 @@ function carregar() {
     const catalogo = JSON.parse(fs.readFileSync(CATALOGO, 'utf8'))
     itens = catalogo.map((c) => novoItem(c))
     movimentos = []
-    migracoes = [MIGRACAO_MINIMOS] // o catalogo ja traz os minimos
+    migracoes = [MIGRACAO_TINTAS_KG, MIGRACAO_MINIMOS] // o catalogo ja vem em kg e com os minimos
     gravar()
     console.log(`[almoxarifado] cadastro inicial com ${itens.length} item(ns) do catalogo`)
   }
@@ -136,8 +126,51 @@ function zerarHistoricoAntigo() {
   console.log(`[almoxarifado] historico zerado: ${saem} movimento(s) removido(s), copia em ${ARQUIVO}.antes-de-zerar-2026-12-07`)
 }
 
+/** Converte para kg o que estava em caixa: minimo e todo o historico (o saldo e a soma dele). */
+function converterTintasParaKg() {
+  if (migracoes.includes(MIGRACAO_TINTAS_KG)) return
+  const emCaixa = itens.filter((i) => i.categoria === 'Tintas' && /^caixas?$/i.test(String(i.unidade).trim()))
+  if (emCaixa.length) fs.copyFileSync(ARQUIVO, `${ARQUIVO}.antes-tintas-kg`)
+  const ids = new Set(emCaixa.map((i) => i.id))
+  const emKg = (n) => Math.round(n * KG_POR_CAIXA_DE_TINTA * 1000) / 1000
+  for (const item of emCaixa) {
+    item.unidade = 'kg'
+    if (item.minimo != null) item.minimo = emKg(item.minimo)
+    // No Nomus a tinta ja e em kg: agora e 1 para 1 (liga a previsao pela programacao).
+    if (String(item.unidadeNomus ?? '').toUpperCase() === 'KG') item.conversaoNomus = 1
+    else if (item.conversaoNomus != null) item.conversaoNomus /= KG_POR_CAIXA_DE_TINTA
+  }
+  for (const m of movimentos) {
+    if (!ids.has(m.itemId)) continue
+    for (const campo of ['quantidade', 'delta', 'saldoApos', 'saldoAntes']) if (m[campo] != null) m[campo] = emKg(m[campo])
+  }
+  migracoes.push(MIGRACAO_TINTAS_KG)
+  gravar()
+  console.log(`[almoxarifado] ${emCaixa.length} tinta(s) convertida(s) de caixa para kg`)
+}
+
+function aplicarMinimos() {
+  if (migracoes.includes(MIGRACAO_MINIMOS)) return
+  const doCatalogo = new Map(JSON.parse(fs.readFileSync(CATALOGO, 'utf8')).map((c) => [c.codigo, c]))
+  let n = 0
+  for (const item of itens) {
+    const m = doCatalogo.get(item.codigo)?.minimo
+    if (item.minimo == null && m != null) {
+      item.minimo = m
+      n += 1
+    }
+  }
+  migracoes.push(MIGRACAO_MINIMOS)
+  gravar()
+  console.log(`[almoxarifado] estoque minimo aplicado em ${n} item(ns)`)
+}
+
 carregar()
 zerarHistoricoAntigo()
+if (itens.length) {
+  converterTintasParaKg() // antes dos minimos: os do catalogo ja estao em kg
+  aplicarMinimos()
+}
 
 // --- Calculos puros (testaveis sem arquivo) ----------------------------------------------
 

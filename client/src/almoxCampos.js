@@ -62,3 +62,7 @@ export const dataHora = (iso) =>
   iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
 
 export const diaBr = (chave) => (chave ? chave.split('-').reverse().join('/') : '—')
+
+export const KG_POR_CAIXA_DE_TINTA = 25
+/** Tinta controlada em kg (a caixa fechada tem 25 kg). */
+export const tintaEmKg = (item) => item?.categoria === 'Tintas' && item?.unidade === 'kg'

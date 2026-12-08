@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { acessoAlmox, api } from '../api.js'
-import { comUnidade, filtrarItens, itemPeloCodigo, numeroDigitado, ROTULO_SITUACAO, somarQuantidade } from '../almoxCampos.js'
+import { comUnidade, filtrarItens, itemPeloCodigo, numeroDigitado, ROTULO_SITUACAO, somarQuantidade, tintaEmKg } from '../almoxCampos.js'
 import ModalConfirmar from './ModalConfirmar.jsx'
 import TelaAlmoxarife from './TelaAlmoxarife.jsx'
 
@@ -319,7 +319,7 @@ function Almoxarifado({ responsavel, onSair }) {
               <span className="leitura__icone">#</span>
               <span>
                 <strong>QUANTIDADE ({item.unidade})</strong>
-                <small>Digite ou use os botões</small>
+                <small>{tintaEmKg(item) ? 'Em kg (1 caixa = 25 kg)' : 'Digite ou use os botões'}</small>
               </span>
             </div>
             <div className="leitura__campo almox__qtd">
@@ -342,9 +342,10 @@ function Almoxarifado({ responsavel, onSair }) {
             </div>
           </div>
           <div className="rnc__opcoes almox__atalhos">
-            {[10, 50, 100, 500].map((n) => (
+            {(tintaEmKg(item) ? [5, 10, 25] : [10, 50, 100, 500]).map((n) => (
               <button key={n} type="button" className="rnc__opcao" onClick={() => setQuantidade((q) => somarQuantidade(q, n))} disabled={ocupado}>
                 +{n}
+                {tintaEmKg(item) ? (n === 25 ? ' kg (1 caixa)' : ' kg') : ''}
               </button>
             ))}
             {quantidade && (

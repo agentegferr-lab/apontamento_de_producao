@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api.js'
-import { comUnidade, dataHora, diaBr, filtrarItens, formatarQtd, ROTULO_SITUACAO } from '../almoxCampos.js'
+import { comUnidade, dataHora, diaBr, filtrarItens, formatarQtd, ROTULO_SITUACAO, tintaEmKg } from '../almoxCampos.js'
 
 const ABAS = [
   ['alertas', 'Alertas e compras'],
@@ -261,7 +261,7 @@ function AbaEntrada({ itens, inicial, onMudou }) {
       <div className="rnc__grade">
         <SeletorItem itens={itens} valor={item} onEscolher={setItem} />
         <label className="rnc__campo">
-          <span>Quantidade{item ? ` (${item.unidade})` : ''}</span>
+          <span>Quantidade{item ? ` (${item.unidade}${tintaEmKg(item) ? ', 1 caixa = 25 kg' : ''})` : ''}</span>
           <input className="modal__campo" value={f.quantidade} onChange={mudar('quantidade')} inputMode="decimal" required />
         </label>
         {tipo === 'ENTRADA' ? (

@@ -21,7 +21,7 @@ test('primeira subida carrega o catalogo inicial com os minimos combinados', () 
   assert.ok(itens.filter((i) => i.minimo == null).every((i) => i.situacao === 'SEM_USO'))
   assert.deepEqual(
     ['BOB-001', 'BOB-004', 'FIX-001', 'FIX-017', 'BLO-001', 'EPS-001', 'EPS-009', 'TIN-001', 'TIN-010', 'TIN-031', 'COL-001', 'COL-002', 'PIR-001'].map((c) => item(c).minimo),
-    [2, 2, 500, 500, 5, 300, 300, 1, 5, null, 60, null, null],
+    [2, 2, 500, 500, 5, 300, 300, 25, 125, null, 60, null, null],
   )
   assert.equal(item('BOB-002').nome, 'Bobina pré-pintada')
   assert.equal(item('BLO-001').vinculoEps, 'BLOCO')
@@ -177,7 +177,7 @@ test('arquivo que ja existia recebe os minimos uma vez, sem sobrescrever o que o
   const a = (await import('./almoxarifado.js?existente')).almoxarifado
   const minimo = (c) => a.listarItens({ todos: true }).find((i) => i.codigo === c).minimo
   assert.deepEqual([minimo('BOB-001'), minimo('BOB-002'), minimo('PIR-001')], [7, 2, null])
-  assert.deepEqual(JSON.parse(fs.readFileSync(outro, 'utf8')).migracoes, ['minimos-2026-12-04'])
+  assert.deepEqual(JSON.parse(fs.readFileSync(outro, 'utf8')).migracoes, ['tintas-kg-2026-12-08', 'minimos-2026-12-04'])
   // o almoxarife tira o minimo: na proxima subida ele NAO volta
   a.atualizarItem('BOB-002', { minimo: '' })
   const b = (await import('./almoxarifado.js?existente2')).almoxarifado
@@ -196,4 +196,24 @@ test('zeragem de 07/12: apaga so o que e anterior ao corte, guarda copia e mante
   assert.deepEqual([i.saldo, i.minimo], [3, 2])
   assert.equal(fs.readFileSync(`${arquivo}.antes-de-zerar-2026-12-07`, 'utf8'), conteudo)
   assert.deepEqual(JSON.parse(fs.readFileSync(arquivo, 'utf8')).movimentos.map((m) => m.id), ['m2'])
+})
+
+test('tinta em caixa vira kg (x25): minimo e historico, uma vez so, com copia', async () => {
+  const arquivo = path.join(pasta, 'tintas.json')
+  const base = { categoria: 'Tintas', ativo: true }
+  const itensVelhos = [
+    { ...base, id: 't1', codigo: 'TIN-001', nome: 'Corten', unidade: 'caixa', minimo: 1, unidadeNomus: 'KG' },
+    { ...base, id: 't2', codigo: 'TIN-034', nome: 'Azul', unidade: 'CAIXA', minimo: null },
+    { ...base, id: 't3', codigo: 'TIN-032', nome: 'Thinner', unidade: 'lata', minimo: null },
+  ]
+  const mov = (id, itemId, delta) => ({ id, itemId, tipo: 'AJUSTE', quantidade: Math.abs(delta), delta, saldoApos: delta, saldoAntes: 0, em: '2026-12-07T18:00:00.000Z' })
+  const conteudo = JSON.stringify({ itens: itensVelhos, movimentos: [mov('m1', 't1', 2), mov('m2', 't3', 4)], migracoes: ['minimos-2026-12-04'] })
+  fs.writeFileSync(arquivo, conteudo)
+  process.env.ARQUIVO_ALMOXARIFADO = arquivo
+  for (const volta of ['kg1', 'kg2']) {
+    const a = (await import(`./almoxarifado.js?${volta}`)).almoxarifado
+    const por = Object.fromEntries(a.listarItens({ todos: true }).map((i) => [i.codigo, [i.saldo, i.unidade, i.minimo]]))
+    assert.deepEqual(por, { 'TIN-001': [50, 'kg', 25], 'TIN-034': [0, 'kg', null], 'TIN-032': [4, 'lata', null] }, volta)
+  }
+  assert.equal(fs.readFileSync(`${arquivo}.antes-tintas-kg`, 'utf8'), conteudo)
 })

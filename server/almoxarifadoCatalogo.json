@@ -344,271 +344,301 @@
     "codigo": "TIN-001",
     "nome": "TINTA AÇO CORTEN",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00009",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-002",
     "nome": "TINTA AMARELO - RAL - PBE 003",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00016",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-003",
     "nome": "TINTA AMARELO - RAL - PBE 042",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00015",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-004",
     "nome": "TINTA AMARELO BRILHANTE - PRS 10012 - RAL - 1003 = PBE 002",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0538",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-005",
     "nome": "TINTA AZUL - RAL PBJ 002",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00017",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-006",
     "nome": "TINTA AZUL BRILHANTE - PAS10016 - RAL PBJ 125",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0539",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-007",
     "nome": "TINTA AZUL CLARO BRILHO - PAS20529 - RAL - PBJ 035",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0540",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-008",
     "nome": "TINTA AZUL DEL REY - RAL PAS 100 15",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00021",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-009",
     "nome": "TINTA BEGE - RAL - 1015 - M2",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0541",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-010",
     "nome": "TINTA BRANCA BRILHANTE LISO RAL9003 PBS10068 - M2",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0542",
     "unidadeNomus": "KG",
-    "minimo": 5
+    "minimo": 125
   },
   {
     "codigo": "TIN-011",
     "nome": "TINTA CERÂMICA MARROM BRILHANTE - PMS 10004 - RAL 8023 = PBM 011",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0543",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-012",
     "nome": "TINTA CINZA /PRATA SEMI FOSCO - RAL FSW 010",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00018",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-013",
     "nome": "TINTA CINZA CLARO - RAL - 7035 = PCS 20723 - PBL 016",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0544",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-014",
     "nome": "TINTA CINZA GRAFITE - RAL - 7024 = PCS10040",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0546",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-015",
     "nome": "TINTA CINZA MUNSELL RAL7042 = PCS 10035 PBL 030",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0545",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-016",
     "nome": "TINTA LARANJA RAL 2009 = PBF 006",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0547",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-017",
     "nome": "TINTA MARRON FOSCO - PMS 12004 - RAL8014 - M2",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0548",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-018",
     "nome": "TINTA PINHÃO RAL - PBM 024",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00020",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-019",
     "nome": "TINTA PRETO BRILHANTE - PPS 20901- RAL - 9005 = PBN 001",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0550",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-020",
     "nome": "TINTA PRETO FOSCO - RAL - 9005 = PFN 001",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0549",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-021",
     "nome": "TINTA PRETO SEMI BRILHO - PPS 21902.",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00019",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-022",
     "nome": "TINTA VERDE - RAL - 0141",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00011",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-023",
     "nome": "TINTA VERDE - RAL - 2020",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00014",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-024",
     "nome": "TINTA VERDE - RAL - PBK 004",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00010",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-025",
     "nome": "TINTA VERDE - RAL - PBK 038",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00013",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-026",
     "nome": "TINTA VERDE - RAL - PBK 112",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00012",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-027",
     "nome": "TINTA VERDE ESCURO - PDS 10005 - RAL - 6005 = PBK 004",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0551",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-028",
     "nome": "TINTA VERDE FOLHA BRILHANTE - PDS 10002- RAL - 6002 - 10002",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0552",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-029",
     "nome": "TINTA VERMELHO BRILHANTE - PVS 10005 - \"PADRÃO\"",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "0553",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-030",
     "nome": "TINTA VERMELHO CARMIM - RAL 3002",
     "categoria": "Tintas",
-    "unidade": "caixa",
+    "unidade": "kg",
+    "conversaoNomus": 1,
     "codigoNomus": "MP 00024",
     "unidadeNomus": "KG",
-    "minimo": 1
+    "minimo": 25
   },
   {
     "codigo": "TIN-031",
