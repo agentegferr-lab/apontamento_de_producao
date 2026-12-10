@@ -319,7 +319,7 @@ function escaparCsv(valor) {
  * isso explicito. Fica vazio quando a OS nao tem pedido/valor resolvido.
  */
 export function gerarCsvRelatorioProducao(linhas, pausas = null) {
-  const cabecalho = ['Data/hora final', 'Centro de trabalho', 'OS', 'Etapa', 'Quantidade', 'Unidade', 'Colaborador', 'Duração', 'Valor estimado (R$)']
+  const cabecalho = ['Data/hora final', 'Centro de trabalho', 'OS', 'Etapa', 'Quantidade', 'Unidade', 'Colaborador', 'Duração', 'Valor estimado (R$)', 'Cor', 'Informações do produto']
   const corpo = linhas.map((d) =>
     [
       d.dataHoraFinal ?? '',
@@ -331,6 +331,8 @@ export function gerarCsvRelatorioProducao(linhas, pausas = null) {
       d.funcionario ?? '',
       formatarDuracao(d.duracaoMs),
       d.valorProduzido != null ? d.valorProduzido.toFixed(2).replace('.', ',') : '',
+      (d.cores ?? []).join(', '),
+      (d.infoProduto ?? '').replace(/\s+/g, ' ').trim(),
     ]
       .map(escaparCsv)
       .join(';'),

@@ -50,6 +50,8 @@ export function compactarOrdem(o) {
     unidadeMedida: o.unidadeMedida ?? null,
     status: o.status ?? null,
     dataHoraCriacao: o.dataHoraCriacao ?? null,
+    // Texto livre do produto: e onde vem escrita a cor da tinta (ver server/cores.js).
+    infAdProduto: o.infAdProduto ?? null,
     itensPedido: (o.itensPedido ?? []).map((i) => ({
       idPedido: i.idPedido ?? null,
       item: i.item ?? null,
@@ -67,6 +69,7 @@ const estado = {
   proximaTentativaEm: 0,
   emVoo: null,
   prioridade: new Set(), // ids de ordens que o kanban mostra agora (ver ordensConhecidas)
+  semTexto: new Set(), // ordens guardadas antes de existir infAdProduto, a rebuscar (ver pedirTextoDasOrdens)
 }
 
 function carregar() {
@@ -225,16 +228,22 @@ const buscarNoNomus = (de, ate) =>
  * `varridoAte` — a varredura continua cobre tudo em ordem, sem buracos.
  */
 async function buscarPrioritarias() {
+  const semTexto = [...estado.semTexto]
   const faltam = [...estado.prioridade].filter(
     (id) => !estado.ordens.has(id) && estado.pedidosDosRuins.get(id)?.idPedido == null,
   )
-  const janelas = [...new Set(faltam.map((id) => Math.floor(id / TAMANHO_JANELA) * TAMANHO_JANELA))].sort((x, y) => y - x)
+  const janelaDe = (id) => Math.floor(id / TAMANHO_JANELA) * TAMANHO_JANELA
+  const porNovidade = (ids) => ids.map(janelaDe).sort((x, y) => y - x)
+  // As que o relatorio esta esperando (texto com a cor) vao na frente.
+  const janelas = [...new Set([...porNovidade(semTexto), ...porNovidade(faltam)])]
   for (const inicio of janelas) {
     const lista = await buscarJanela(inicio, inicio + TAMANHO_JANELA, buscarNoNomus, estado.ruins)
     for (const o of lista) {
       const id = Number(o?.id ?? o?.idOrdem)
       if (Number.isFinite(id)) estado.ordens.set(id, compactarOrdem({ ...o, id }))
     }
+    // Janela buscada: sai da espera mesmo que o Nomus nao devolva a ordem (nao insiste).
+    for (const id of semTexto) if (janelaDe(id) === inicio) estado.semTexto.delete(id)
     await dormir(PAUSA_ENTRE_JANELAS_MS)
   }
   if (janelas.length) {
@@ -334,6 +343,14 @@ export function ordensConhecidas(idsEmDestaque) {
     })
   }
   return lista
+}
+
+/** Pede, para a proxima varredura, o texto das ordens guardadas antes de ele ser lido. */
+export function pedirTextoDasOrdens(ids) {
+  for (const id of new Set([...ids].map(Number))) {
+    const ordem = estado.ordens.get(id)
+    if (ordem && ordem.infAdProduto === undefined) estado.semTexto.add(id)
+  }
 }
 
 export function forcarOrdens() {

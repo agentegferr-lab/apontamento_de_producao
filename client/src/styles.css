@@ -4136,3 +4136,21 @@ a.botao {
     min-height: 84px;
   }
 }
+
+/* Cor da tinta no relatorio de producao */
+.pill-cor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 8px 2px 0;
+  white-space: nowrap;
+}
+
+.pill-cor::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  background: var(--tinta, transparent);
+}

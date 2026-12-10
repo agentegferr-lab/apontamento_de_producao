@@ -266,6 +266,13 @@ function GraficoDonut({ itens, unidade }) {
  * Relatorio de producao por centro de trabalho (Corte, Pintura...) num periodo — ver
  * server/relatorioProducao.js. Sem senha (so leitura, mesmo padrao do Relatorio de Entregas).
  */
+const SEM_COR = '__sem__'
+// Amostra de cada tinta na bolinha ao lado do nome (aproximada).
+const TINTAS = {
+  Branco: '#ffffff', Preto: '#111111', Grafite: '#474a51', Cinza: '#a7abb0', Cerâmica: '#a4472f', Marrom: '#6b4226',
+  Vermelho: '#c62828', Azul: '#1e5bb8', Verde: '#2e7d32', Bege: '#d9c3a0', Amarelo: '#f2c300', Laranja: '#ef6c00', Corten: '#8a4b2a',
+}
+
 export default function TelaRelatorioProducao() {
   const [modo, setModo] = useState('dia')
   const [referencia, setReferencia] = useState(() => new Date())
@@ -285,6 +292,7 @@ export default function TelaRelatorioProducao() {
   const [busca, setBusca] = useState('')
   const [filtroCentro, setFiltroCentro] = useState('')
   const [filtroEtapa, setFiltroEtapa] = useState('')
+  const [filtroCor, setFiltroCor] = useState('')
   const [filtroColaborador, setFiltroColaborador] = useState('')
   const [pagina, setPagina] = useState(1)
 
@@ -373,12 +381,13 @@ export default function TelaRelatorioProducao() {
   useEffect(() => {
     setFiltroCentro('')
     setFiltroEtapa('')
+    setFiltroCor('')
     setFiltroColaborador('')
   }, [periodo.inicio, periodo.fim])
 
   useEffect(() => {
     setPagina(1)
-  }, [periodo.inicio, periodo.fim, busca, filtroCentro, filtroEtapa, filtroColaborador])
+  }, [periodo.inicio, periodo.fim, busca, filtroCentro, filtroEtapa, filtroCor, filtroColaborador])
 
   useEffect(() => {
     if (!filtrosAbertos) return
@@ -543,6 +552,10 @@ export default function TelaRelatorioProducao() {
     () => [...new Set((dados?.detalhado ?? []).map((d) => d.descricaoEtapa).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     [dados],
   )
+  const coresDisponiveis = useMemo(
+    () => [...new Set((dados?.detalhado ?? []).flatMap((d) => d.cores ?? []))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    [dados],
+  )
   const colaboradoresDisponiveis = useMemo(
     () => [...new Set((dados?.detalhado ?? []).map((d) => d.funcionario).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     [dados],
@@ -554,6 +567,8 @@ export default function TelaRelatorioProducao() {
     return dados.detalhado.filter((d) => {
       if (filtroCentro && d.centro !== filtroCentro) return false
       if (filtroEtapa && d.descricaoEtapa !== filtroEtapa) return false
+      if (filtroCor === SEM_COR && d.cores?.length) return false
+      if (filtroCor && filtroCor !== SEM_COR && !d.cores?.includes(filtroCor)) return false
       if (filtroColaborador && d.funcionario !== filtroColaborador) return false
       if (!alvo) return true
       return (
@@ -563,7 +578,7 @@ export default function TelaRelatorioProducao() {
         (d.descricaoEtapa ?? '').toLowerCase().includes(alvo)
       )
     })
-  }, [dados, busca, filtroCentro, filtroEtapa, filtroColaborador])
+  }, [dados, busca, filtroCentro, filtroEtapa, filtroCor, filtroColaborador])
 
   const { itens: paginaAtual, totalPaginas } = useMemo(
     () => paginar(detalhesFiltrados, pagina, TAMANHO_PAGINA),
@@ -994,6 +1009,15 @@ export default function TelaRelatorioProducao() {
                   </option>
                 ))}
               </select>
+              <select className="seletor" aria-label="Filtrar por cor" value={filtroCor} onChange={(e) => setFiltroCor(e.target.value)}>
+                <option value="">Cor</option>
+                {coresDisponiveis.map((cor) => (
+                  <option key={cor} value={cor}>
+                    {cor}
+                  </option>
+                ))}
+                <option value={SEM_COR}>Sem cor informada</option>
+              </select>
               <div className="dropdown-wrap">
                 <button
                   ref={filtrosBotaoListaRef}
@@ -1049,6 +1073,7 @@ export default function TelaRelatorioProducao() {
                     <th>Centro</th>
                     <th>OS</th>
                     <th>Pedido</th>
+                    <th>Cor</th>
                     <th>Etapa</th>
                     <th className="col-numerica">Produção</th>
                     <th>Colaborador</th>
@@ -1074,6 +1099,9 @@ export default function TelaRelatorioProducao() {
                           <span className="os-destaque">{d.nomeOrdem ?? '—'}</span>
                         </td>
                         <td data-rotulo="Pedido">{d.pedido ?? '—'}</td>
+                        <td data-rotulo="Cor" title={d.infoProduto ?? undefined}>
+                          {d.cores?.length ? d.cores.map((cor) => <span className="pill-cor" style={{ '--tinta': TINTAS[cor] }} key={cor}>{cor}</span>) : '—'}
+                        </td>
                         <td data-rotulo="Etapa">
                           {d.descricaoEtapa ? <span className="pill-neutro">{d.descricaoEtapa}</span> : '—'}
                         </td>

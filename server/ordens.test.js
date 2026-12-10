@@ -70,11 +70,13 @@ test('compactarOrdem guarda so o que o resto do servidor usa', () => {
     qtde: '2,5',
     unidadeMedida: 'M2',
     status: 'Confirmada',
-    infAdProduto: 'texto grande que nao precisa ficar',
+    infAdProduto: 'Pintura externa branca',
+    observacoesGrandes: 'nao precisa ficar',
     itensPedido: [{ id: 9, idPedido: 1357, item: '00010', nomeCliente: 'FULANO', quantidade: '2,5' }],
   })
   assert.deepEqual(c.itensPedido, [{ idPedido: 1357, item: '00010', nomeCliente: 'FULANO' }])
-  assert.equal(c.infAdProduto, undefined)
+  assert.equal(c.infAdProduto, 'Pintura externa branca') // de onde sai a cor
+  assert.equal(c.observacoesGrandes, undefined)
   assert.equal(c.status, 'Confirmada')
 })
 

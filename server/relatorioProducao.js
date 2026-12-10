@@ -1,4 +1,5 @@
 import { nomeCentro, ordenarColunas, parseDataNomus } from './kanban.js'
+import { coresDaTinta } from './cores.js'
 
 /**
  * Relatorio de producao por centro de trabalho (Corte, Pintura...) num periodo — separado
@@ -103,6 +104,8 @@ export function montarRelatorioProducao({ operacoes, apontamentos, funcionarios 
     }
     if (valorProduzido != null) agregado.valorProduzido += valorProduzido
 
+    const infoProduto = idOrdem != null ? pedidosPorOrdem.get(Number(idOrdem))?.infAdProduto ?? null : null
+
     detalhado.push({
       id: apt.id,
       centro,
@@ -111,6 +114,8 @@ export function montarRelatorioProducao({ operacoes, apontamentos, funcionarios 
       pedido: idOrdem != null ? pedidosPorOrdem.get(Number(idOrdem))?.pedido ?? null : null,
       operacao: op?.operacao ?? null,
       descricaoEtapa: op?.descricao ?? null,
+      cores: coresDaTinta(infoProduto),
+      infoProduto,
       quantidade: quantidade > 0 ? quantidade : null,
       unidadeMedida: quantidade > 0 ? unidade : null,
       funcionario: nomePorFuncionario.get(Number(apt.idFuncionario)) ?? null,

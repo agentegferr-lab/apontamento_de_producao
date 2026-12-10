@@ -11,7 +11,7 @@ import { montarRelatorioProducao } from './relatorioProducao.js'
 import { somarLancamentosManuais } from './lancamentosManuais.js'
 import { gerarPdfRelatorioProducao } from './relatorioProducaoPdf.js'
 import { resolverRecursoDaOperacao } from './recursos.js'
-import { situacaoDaOrdem, idsRecusadosPeloNomus } from './ordens.js'
+import { situacaoDaOrdem, idsRecusadosPeloNomus, pedirTextoDasOrdens } from './ordens.js'
 import { apontamentosDaOperacao, mensagemProcessoJaApontado, processoSemTravas } from './duplicidade.js'
 import { validarQuantidade, somarQuantidadeApontada, mensagemQuantidadeAcima } from './quantidade.js'
 import { mapaPedidosPorOrdem, buscarPedidoPorCodigo, ultimaAtualizacaoOrdens, forcarOrdensRecentes } from './pedidos.js'
@@ -773,6 +773,7 @@ async function buscarRelatorioProducao(inicio, fim) {
     mapaPedidosPorOrdem(),
   ])
   const relatorio = montarRelatorioProducao({ operacoes, apontamentos, funcionarios, pedidosPorOrdem, inicio, fim })
+  pedirTextoDasOrdens(relatorio.detalhado.map((d) => d.idOrdem).filter((id) => id != null))
   return somarLancamentosManuais(relatorio, inicio, fim)
 }
 

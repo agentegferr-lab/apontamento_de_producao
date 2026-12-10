@@ -144,6 +144,8 @@ export function entradaPedido(idOrdem, item, pedido, campoPedido = 'codigoPedido
       // nao depende do pedido ter resolvido. Usado pra preencher automaticamente o cliente
       // no lancamento de Entregas (ver buscarPedidoPorCodigo abaixo).
       cliente: item.nomeCliente ?? null,
+      // Texto livre da ordem, de onde sai a cor da tinta no relatorio (ver server/cores.js).
+      ...(camposOrdem.infAdProduto ? { infAdProduto: camposOrdem.infAdProduto } : {}),
     },
   ]
 }
@@ -190,6 +192,7 @@ export async function mapaPedidosPorOrdem(idsEmDestaque) {
       quantidade: ordem?.qtde ?? null,
       unidadeMedida: ordem?.unidadeMedida ?? null,
       statusOrdem: ordem?.status ?? null,
+      infAdProduto: ordem?.infAdProduto ?? null,
     })
     if (entrada) mapa.set(...entrada)
   }
