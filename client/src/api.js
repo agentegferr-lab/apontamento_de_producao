@@ -63,19 +63,20 @@ async function chamar(caminho, opcoes = {}) {
   return corpo
 }
 
-// Almoxarifado: so o nome do responsavel, guardado nesta aba do navegador (sessionStorage).
+// Acesso ao almoxarifado: nome do responsavel e senha, guardados so nesta aba do navegador
+// (sessionStorage). O servidor confere a senha em toda chamada /api/almox.
 const CHAVE_ALMOX = 'almox-acesso'
 export function acessoAlmox() {
   try {
     const a = JSON.parse(sessionStorage.getItem(CHAVE_ALMOX))
-    return a?.nome ? a : null
+    return a?.senha && a?.nome ? a : null
   } catch {
     return null
   }
 }
 function cabecalhosAlmox() {
   const a = acessoAlmox()
-  return a ? { 'X-Almox-Responsavel': encodeURIComponent(a.nome) } : {}
+  return a ? { 'X-Almox-Senha': encodeURIComponent(a.senha), 'X-Almox-Responsavel': encodeURIComponent(a.nome) } : {}
 }
 const almox = (caminho, opcoes = {}) => chamar(caminho, { ...opcoes, headers: { ...opcoes.headers, ...cabecalhosAlmox() } })
 
@@ -109,7 +110,10 @@ export const api = {
   },
   // Almoxarifado (ver TelaAlmoxarifado.jsx e TelaAlmoxarife.jsx)
   almox: {
-    entrar: (nome) => sessionStorage.setItem(CHAVE_ALMOX, JSON.stringify({ nome: nome.trim() })),
+    entrar: async (nome, senha) => {
+      await chamar('/api/almox/login', { method: 'POST', body: JSON.stringify({ nome, senha }) })
+      sessionStorage.setItem(CHAVE_ALMOX, JSON.stringify({ nome: nome.trim(), senha }))
+    },
     sair: () => sessionStorage.removeItem(CHAVE_ALMOX),
     itens: () => almox('/api/almox/itens'),
     criarItem: (dados) => almox('/api/almox/itens', { method: 'POST', body: JSON.stringify(dados) }),
@@ -120,7 +124,7 @@ export const api = {
     contagem: (contagens) => almox('/api/almox/contagem', { method: 'POST', body: JSON.stringify({ contagens }) }),
     alertas: () => almox('/api/almox/alertas'),
     previsao: (dias = 14, atualizar = false) => almox(`/api/almox/previsao?dias=${dias}${atualizar ? '&atualizar=1' : ''}`),
-    // PDF das etiquetas: baixa e devolve um link local (blob).
+    // PDF com a senha no cabecalho (nunca na URL): baixa e devolve um link local (blob).
     etiquetasPdf: async (ids) => {
       const r = await fetch(`/api/almox/etiquetas.pdf?ids=${ids.map(encodeURIComponent).join(',')}`, { headers: cabecalhosAlmox() })
       if (!r.ok) throw new ApiError((await r.json().catch(() => null))?.mensagem ?? `Erro ${r.status}`, { status: r.status })
